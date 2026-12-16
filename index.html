@@ -112,9 +112,18 @@ main>section:has(#tBawa){background:linear-gradient(145deg,var(--card),color-mix
 #riwayat:empty{display:none}
 main>.muted:last-child{padding:0 4px;font-size:11px;line-height:1.6}
 @media(max-width:360px){.hero{padding:18px 14px}.hero-mark{width:46px;height:46px;flex-basis:46px}.hero h1{font-size:22px}.stat{padding:10px 6px}.cal-day{min-height:61px}.cal-day .cal-count{font-size:8px}}
+
+.app-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 18px rgba(20,55,39,.08)}
+.nav-item{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;padding:7px 2px;border:0;border-radius:11px;color:var(--muted);background:transparent}
+.nav-item span{font-size:20px;line-height:1.2}.nav-item small{font-size:10px;font-weight:700}
+.nav-item.active{background:color-mix(in srgb,var(--accent) 13%,var(--card));color:var(--accent)}
+.page{display:none;gap:14px;min-width:0}.page.active{display:grid}
+.page>label{padding:0 3px}
+@media(max-width:360px){.app-nav{gap:2px;padding:5px}.nav-item span{font-size:18px}.nav-item small{font-size:9px}}
 </style>
 <style>body{margin:0}</style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
+<div class="page active" id="page-catat">
 <section>
 <h2>Catat hari masuk</h2>
 <form id="form" style="display:grid;gap:10px">
@@ -128,6 +137,8 @@ main>.muted:last-child{padding:0 4px;font-size:11px;line-height:1.6}
 <button class="main" id="simpan" disabled>Simpan</button>
 </form>
 </section>
+</div>
+<div class="page" id="page-statistik">
 <label>Bulan kerja<input type="month" id="bulan"></label>
 <section><div class="three">
 <div class="stat"><b id="tBawa">0</b><span>Total bawaan</span></div>
@@ -147,17 +158,31 @@ main>.muted:last-child{padding:0 4px;font-size:11px;line-height:1.6}
 <div id="diagram" class="chart-list" aria-label="Diagram paket mingguan"></div>
 <div class="muted">Perbandingan jumlah paket sukses dan bermasalah per minggu.</div>
 </section>
+</div>
+<div class="page" id="page-kalender-page">
 <section>
 <div class="row" style="align-items:center"><h2>Kalender bulanan</h2><span class="muted" id="kalenderLabel"></span></div>
 <div class="calendar" id="kalender" aria-label="Kalender catatan harian"></div>
 <div class="cal-legend"><span><i class="cal-dot"></i>Sudah dicatat</span><span>Ketuk tanggal untuk mengisi atau mengubah catatan.</span></div>
 </section>
+</div>
+<div class="page" id="page-gaji-page">
 <section id="slip1"></section>
 <section id="slip2"></section>
+</div>
+<div class="page" id="page-riwayat-page">
 <section><h2>Riwayat</h2><div id="riwayat" style="display:grid;gap:8px"></div></section>
+</div>
 <div class="muted">Upah Rp135.000 per hari masuk. Insentif per hari dari paket sukses: 70–79 Rp15.000, 80–89 Rp20.000, 90 ke atas Rp30.000.</div>
 </main>
 <script>
+
+document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>{
+  const target=btn.dataset.page;
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b===btn));
+  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+target));
+  window.scrollTo({top:0,behavior:"smooth"});
+}));
 const UPAH=135000, $=id=>document.getElementById(id);
 const rp=n=>"Rp"+n.toLocaleString("id-ID");
 const insentif=s=>s>=90?30000:s>=80?20000:s>=70?15000:0;
