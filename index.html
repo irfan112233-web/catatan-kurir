@@ -26,6 +26,16 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .bad{color:var(--bad)}
 .day{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
 .day button{padding:4px 10px;font-size:13px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekday{text-align:center;color:var(--muted);font-size:11px;font-weight:600;padding:3px 0}
+.cal-day{min-width:0;min-height:66px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;border:1px solid var(--line);border-radius:7px;font-size:13px}
+.cal-day .num{font-weight:700}
+.cal-day .cal-count{font-size:10px;line-height:1.2;color:var(--muted);overflow-wrap:anywhere}
+.cal-day.recorded{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.cal-day.today{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-day.empty{opacity:.72}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.cal-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:4px}
 body,input{font-variant-numeric:tabular-nums}
 </style>
 <style>body{margin:0}</style></head><body><main>
@@ -49,6 +59,11 @@ body,input{font-variant-numeric:tabular-nums}
 <div class="stat"><b id="tSukses">0</b><span>Sukses</span></div>
 <div class="stat"><b id="tMasalah" class="bad">0</b><span>Bermasalah</span></div>
 </div></section>
+<section>
+<div class="row" style="align-items:center"><h2>Kalender bulanan</h2><span class="muted" id="kalenderLabel"></span></div>
+<div class="calendar" id="kalender" aria-label="Kalender catatan harian"></div>
+<div class="cal-legend"><span><i class="cal-dot"></i>Sudah dicatat</span><span>Ketuk tanggal untuk mengisi atau mengubah catatan.</span></div>
+</section>
 <section id="slip1"></section>
 <section id="slip2"></section>
 <section><h2>Riwayat</h2><div id="riwayat" style="display:grid;gap:8px"></div></section>
@@ -81,6 +96,23 @@ function render(){
   $("tBawa").textContent=sum(hari,d=>d.bawa);
   $("tSukses").textContent=sum(hari,d=>d.sukses);
   $("tMasalah").textContent=sum(hari,d=>d.bawa-d.sukses);
+  const kalender=$("kalender"), namaBulan=new Date(y,m-1,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+  $("kalenderLabel").textContent=namaBulan;
+  kalender.replaceChildren();
+  ["Sen","Sel","Rab","Kam","Jum","Sab","Min"].forEach(n=>kalender.append(el("div","weekday",n)));
+  const offset=(new Date(y,m-1,1).getDay()+6)%7, jumlahHari=new Date(y,m,0).getDate();
+  for(let i=0;i<offset;i++)kalender.append(el("div",""));
+  for(let tgl=1;tgl<=jumlahHari;tgl++){
+    const key=bln+"-"+pad(tgl), d=data[key], tombol=el("button","cal-day "+(d?"recorded":"empty")+(key===today?" today":"" ));
+    tombol.type="button";
+    tombol.setAttribute("aria-label",d?key+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses:key+", belum dicatat");
+    tombol.append(el("span","num",String(tgl)));
+    if(d){
+      tombol.append(el("span","cal-count","Bawaan "+d.bawa),el("span","cal-count","Sukses "+d.sukses));
+    }else tombol.append(el("span","cal-count","—"));
+    tombol.onclick=()=>{$("tgl").value=key;isi();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus()};
+    kalender.append(tombol);
+  }
   slip($("slip1"),"Cair 20 "+nm(y,m-1),half,
     [row("Tgl 1–15: "+A.length+" hari × "+rp(UPAH),rp(gA)),row("Dibayar setengah",rp(half))],
     sum(A,d=>insentif(d.sukses)),"Tgl 1–15");
