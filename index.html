@@ -1,11 +1,11 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b6b55"><title>Catatan Kurir</title>
 <meta name="claude:search" content="Aplikasi pencatatan paket kurir harian: total bawaan, sukses, bermasalah, hari masuk, gaji dan insentif. Menghitung pencairan tanggal 20 dan tanggal 5.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<!-- Offline-first: font sistem tanpa dependensi eksternal -->
 <style>
 /* satu kolom: input, slip pencairan, riwayat */
 :root{--bg:#eef1ef;--card:#fff;--fg:#17211d;--muted:#5d6b65;--line:#d3dbd7;--accent:#0b6b55;--on:#fff;--bad:#b3372b;
---body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+--body:system-ui,-apple-system,"Segoe UI",sans-serif;--head:system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#101513;--card:#19201d;--fg:#e7eeea;--muted:#98a8a1;--line:#2d3833;--accent:#4cc4a2;--on:#06231b;--bad:#f08a7e;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#101513;--card:#19201d;--fg:#e7eeea;--muted:#98a8a1;--line:#2d3833;--accent:#4cc4a2;--on:#06231b;--bad:#f08a7e;color-scheme:dark}
 *{box-sizing:border-box}
@@ -437,7 +437,7 @@ section h2{font-size:18px!important;letter-spacing:-.45px!important}
 :root{
  --bg:#eef2fb;--card:rgba(255,255,255,.92);--fg:#17213b;--muted:#73809b;
  --line:#dce3f2;--accent:#5267df;--on:#fff;--bad:#e45d72;
- --body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif;
+ --body:system-ui,-apple-system,"Segoe UI",sans-serif;--head:system-ui,-apple-system,"Segoe UI",sans-serif;
  color-scheme:light
 }
 :root[data-theme="emerald"]{--accent:#16a884}
@@ -1009,7 +1009,7 @@ html body main #page-kalender-page .cal-day.low{
 </style>
 </head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
-<nav class="app-nav" aria-label="Navigasi utama">
+<nav class="app-nav" aria-label="Navigasi utama" role="navigation">
 <button class="nav-item active" type="button" data-page="catat" aria-label="Beranda"><span aria-hidden="true">✚</span><small>Catat</small></button>
 <button class="nav-item" type="button" data-page="statistik" aria-label="Statistik"><span aria-hidden="true">▥</span><small>Statistik</small></button>
 <button class="nav-item" type="button" data-page="kalender-page" aria-label="Kalender"><span aria-hidden="true">▦</span><small>Kalender</small></button>
@@ -1078,7 +1078,7 @@ html body main #page-kalender-page .cal-day.low{
   <button type="button" class="month-today" id="bulanToday">Kembali ke bulan ini</button>
 </div>
 <div class="calendar-summary" id="kalenderSummary"></div>
-<div class="calendar-board"><div class="calendar" id="kalender" aria-label="Kalender catatan harian"></div></div>
+<div class="calendar-board"><div class="calendar" id="kalender" role="grid" aria-label="Kalender catatan harian"></div></div>
 <div class="cal-legend"><span><i class="cal-dot"></i>Hari tercatat</span><span><i class="cal-dot low-dot"></i>Di bawah target 95%</span><span>Ketuk tanggal untuk mengubah catatan.</span></div>
 </section>
 </div>
@@ -1120,8 +1120,10 @@ html body main #page-kalender-page .cal-day.low{
 </section>
 <section>
 <h2>Backup dan pemulihan</h2>
-<div class="muted">Simpan salinan seluruh catatan ke perangkat. File backup dapat dipulihkan kembali kapan saja.</div>
+<div class="muted">Backup disimpan sebagai file di perangkat. Jika sesi akun tersedia, catatan juga tersinkron ke penyimpanan akun. Pengingat backup muncul setiap 7 hari saat aplikasi dibuka.</div>
 <button type="button" id="backupJson" class="main">Unduh backup data</button>
+<button type="button" id="undoRevision" disabled>Batalkan perubahan terakhir</button>
+<div class="muted" id="backupReminder" role="status">Pemeriksaan pengingat backup…</div>
 <label>Pulihkan dari file backup<input type="file" id="pulihkanJson" accept="application/json,.json"></label>
 <div class="muted" id="backupStatus" role="status"></div>
 </section>
@@ -1132,10 +1134,11 @@ html body main #page-kalender-page .cal-day.low{
 
 document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click",()=>{
   const target=btn.dataset.page;
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b===btn));
+  document.querySelectorAll(".nav-item").forEach(b=>{const aktif=b===btn;b.classList.toggle("active",aktif);if(aktif)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+target));
   window.scrollTo({top:0,behavior:"smooth"});
 }));
+document.querySelector(".nav-item.active")?.setAttribute("aria-current","page");
 let UPAH=135000, TARIF={70:15000,80:20000,90:30000};
 const $=id=>document.getElementById(id);
 const namaTema={emerald:"Emerald",ocean:"Ocean",purple:"Purple",dark:"Dark",minimalist:"Minimalist"};
@@ -1225,7 +1228,9 @@ function render(){
   for(let tgl=1;tgl<=jumlahHari;tgl++){
     const key=bln+"-"+pad(tgl), d=data[key], pct=d?persentase(d.sukses,d.bawa):0, tombol=el("button","cal-day "+(d?"recorded":"empty")+(d&&pct<95?" low":"")+(key===today?" today":"" ));
     tombol.type="button";
-    tombol.setAttribute("aria-label",d?key+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses:key+", belum dicatat");
+    const tanggalA11y=new Date(key+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    tombol.setAttribute("aria-label",d?tanggalA11y+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses+", persentase "+pct.toFixed(1)+" persen":tanggalA11y+", belum dicatat");
+    tombol.setAttribute("role","gridcell");if(key===today)tombol.setAttribute("aria-current","date");
     tombol.append(el("span","num",String(tgl)));
     if(d){
       tombol.append(el("span","cal-count","Bawa "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count cal-percent",pct.toFixed(0)+"%"));
@@ -1262,11 +1267,17 @@ function hitung(){
   $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Persentase "+pct.toFixed(1)+"% · Upah "+rp(UPAH)+" · Insentif "+rp(insentif(s,b))+(pct<95?" (tidak memenuhi syarat 95%)":"");
 }
 function isi(){const d=data[$("tgl").value];$("bawa").value=d?d.bawa:"";$("sukses").value=d?d.sukses:"";$("simpan").textContent=d?"Simpan perubahan":"Simpan";hitung()}
-function lokal(){try{localStorage.setItem("kurir",JSON.stringify(data))}catch(e){$("status").textContent="Penyimpanan diblokir. Data hilang jika halaman ditutup."}}
+const REV_KEY="kurir_revisions_v1";
+function bacaRevisi(){try{const x=JSON.parse(localStorage.getItem(REV_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+function tampilkanRevisi(){const b=$("undoRevision");if(b)b.disabled=bacaRevisi().length===0}
+function catatRevisi(label,tanggal){const changes=tanggal.map(t=>({tanggal:t,sebelum:data[t]?{bawa:Number(data[t].bawa),sukses:Number(data[t].sukses)}:null}));const stack=bacaRevisi();stack.push({label,at:new Date().toISOString(),changes});try{localStorage.setItem(REV_KEY,JSON.stringify(stack.slice(-20)))}catch(e){$("backupStatus").textContent="Riwayat revisi tidak dapat disimpan di perangkat."}tampilkanRevisi()}
+function lokal(){try{localStorage.setItem("kurir",JSON.stringify(data))}catch(e){$("status").textContent="Penyimpanan diblokir. Data tidak dapat disimpan."}}
 const gagal=()=>$("status").textContent="Gagal menyimpan. Cek koneksi lalu coba lagi.";
-async function buang(t){
-  if(col){try{await col.doc(t).delete()}catch(e){gagal()}}else{delete data[t];lokal();render();isi()}
-}
+function validTanggal(t){if(!/^\d{4}-\d{2}-\d{2}$/.test(t))return false;const [y,m,d]=t.split("-").map(Number);const dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d}
+function validRecord(v){return !!v&&Number.isSafeInteger(v.bawa)&&Number.isSafeInteger(v.sukses)&&v.bawa>=0&&v.sukses>=0&&v.sukses<=v.bawa}
+async function undoRevisi(){const stack=bacaRevisi(),item=stack[stack.length-1];if(!item)return;if(!confirm("Batalkan: "+item.label+"?"))return;try{for(const c of item.changes){if(col){if(c.sebelum)await col.doc(c.tanggal).set(c.sebelum);else await col.doc(c.tanggal).delete()}if(c.sebelum)data[c.tanggal]=c.sebelum;else delete data[c.tanggal]}stack.pop();localStorage.setItem(REV_KEY,JSON.stringify(stack));lokal();render();isi();tampilkanRevisi();$("backupStatus").textContent="Perubahan terakhir berhasil dibatalkan."}catch(e){$("backupStatus").textContent="Pembatalan gagal: "+e.message}}
+$("undoRevision").onclick=undoRevisi;
+async function buang(t){if(!data[t])return;catatRevisi("Hapus catatan "+t,[t]);if(col){try{await col.doc(t).delete();delete data[t];render();isi()}catch(e){gagal()}}else{delete data[t];lokal();render();isi()}}
 $("bawa").oninput=$("sukses").oninput=hitung;
 $("tgl").onchange=()=>{if($("tgl").value)$("bulan").value=$("tgl").value.slice(0,7);isi();render()};
 $("bulan").onchange=render;
@@ -1277,18 +1288,44 @@ $("bulanToday").onclick=()=>{$("bulan").value=today.slice(0,7);render()};
 $("cariRiwayat").oninput=render;
 $("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];
 $("simpanAturan").onclick=()=>{const vals=[$("aturUpah").value,$("aturIns70").value,$("aturIns80").value,$("aturIns90").value].map(Number);if(vals.some(v=>!Number.isFinite(v)||v<0)){alert("Nilai tarif tidak valid.");return}UPAH=vals[0];TARIF={70:vals[1],80:vals[2],90:vals[3]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));render();alert("Pengaturan pendapatan disimpan.")};
-$("backupJson").onclick=()=>{const blob=new Blob([JSON.stringify({app:"Catatan Kurir",version:1,exportedAt:new Date().toISOString(),data,settings:{upah:UPAH,tarif:TARIF}},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup-catatan-kurir-"+today+".json";a.click();URL.revokeObjectURL(a.href);$("backupStatus").textContent="Backup berhasil dibuat."};
-$("pulihkanJson").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=="Catatan Kurir"||!obj.data||typeof obj.data!=="object"||Array.isArray(obj.data))throw Error("Format backup tidak dikenali");for(const [k,v] of Object.entries(obj.data)){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(k)||!v||!Number.isFinite(+v.bawa)||!Number.isFinite(+v.sukses)||+v.bawa<0||+v.sukses<0||+v.sukses>+v.bawa)throw Error("Ada catatan yang tidak valid")}if(!confirm("Pulihkan "+Object.keys(obj.data).length+" catatan? Data dengan tanggal sama akan diganti."))return;data={...data,...obj.data};if(col){for(const [k,v] of Object.entries(obj.data))await col.doc(k).set(v)}else lokal();if(obj.settings&&Number.isFinite(obj.settings.upah)&&obj.settings.tarif){UPAH=Math.max(0,+obj.settings.upah);TARIF={70:Math.max(0,+obj.settings.tarif[70]||0),80:Math.max(0,+obj.settings.tarif[80]||0),90:Math.max(0,+obj.settings.tarif[90]||0)};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}))}render();isi();$("backupStatus").textContent="Pemulihan selesai."}catch(err){$("backupStatus").textContent="Gagal memulihkan: "+err.message}finally{e.target.value=""}};
+function cekPengingatBackup(){const last=Number(localStorage.getItem("kurir_backup_last")||0),days=last?Math.floor((Date.now()-last)/86400000):null;const el=$("backupReminder");if(!el)return;if(days===null)el.textContent="Belum ada backup yang tercatat. Disarankan unduh backup sekarang.";else if(days>=7)el.textContent="Backup terakhir "+days+" hari lalu. Saatnya membuat backup baru.";else el.textContent="Backup terakhir "+days+" hari lalu. Pengingat berikutnya setelah 7 hari."}
+$("backupJson").onclick=()=>{try{const blob=new Blob([JSON.stringify({app:"Catatan Kurir",version:1,exportedAt:new Date().toISOString(),data,settings:{upah:UPAH,tarif:TARIF}},null,2)],{type:"application/json"});const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download="backup-catatan-kurir-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);localStorage.setItem("kurir_backup_last",String(Date.now()));$("backupStatus").textContent="Backup berhasil disiapkan untuk diunduh.";cekPengingatBackup()}catch(err){$("backupStatus").textContent="Gagal membuat backup: "+err.message}};
+$("pulihkanJson").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>5*1024*1024)throw Error("Ukuran file melebihi batas 5 MB.");
+  const obj=JSON.parse(await file.text());
+  if(!obj||obj.app!=="Catatan Kurir"||obj.version!==1||!obj.data||typeof obj.data!=="object"||Array.isArray(obj.data))throw Error("Format atau versi backup tidak dikenali.");
+  const entries=Object.entries(obj.data);if(entries.length>10000)throw Error("Backup berisi terlalu banyak catatan.");
+  for(const [k,v] of entries){if(!validTanggal(k)||!validRecord(v))throw Error("Ada tanggal atau catatan tidak valid: "+k)}
+  const st=obj.settings;if(!st||!Number.isFinite(st.upah)||st.upah<0||!st.tarif||![70,80,90].every(k=>Number.isFinite(st.tarif[k])&&st.tarif[k]>=0))throw Error("Pengaturan gaji dalam backup tidak lengkap atau tidak valid.");
+  const bentrok=entries.filter(([k])=>Object.prototype.hasOwnProperty.call(data,k)).length;
+  if(!confirm("Pulihkan "+entries.length+" catatan? "+bentrok+" tanggal yang sudah ada akan diganti. Perubahan ini bisa dibatalkan."))return;
+  catatRevisi("Pulihkan backup ("+entries.length+" catatan)",entries.map(([k])=>k));
+  if(col){for(const [k,v] of entries)await col.doc(k).set(v)}
+  data={...data,...obj.data};if(!col)local();
+  UPAH=st.upah;TARIF={70:st.tarif[70],80:st.tarif[80],90:st.tarif[90]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));
+  render();isi();$("backupStatus").textContent="Pemulihan selesai. Jika perlu, gunakan Batalkan perubahan terakhir.";
+ }catch(err){$("backupStatus").textContent="Gagal memulihkan: "+err.message}
+ finally{e.target.value="";tampilkanRevisi()}
+};
 $("eksporCsv").onclick=()=>{const rows=[["Tanggal","Total bawaan","Sukses","Bermasalah","Persentase sukses","Gaji","Insentif","Total pendapatan"],...Object.keys(data).sort().map(k=>{const d=data[k],g=UPAH,i=insentif(d.sukses,d.bawa);return [k,d.bawa,d.sukses,d.bawa-d.sukses,persentase(d.sukses,d.bawa).toFixed(1)+"%",g,i,g+i]})];const csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="riwayat-catatan-kurir.csv";a.click();URL.revokeObjectURL(url)};
 $("form").onsubmit=async e=>{
   e.preventDefault();
-  const t=$("tgl").value, v={bawa:+$("bawa").value,sukses:+$("sukses").value};
+  const t=$("tgl").value, v={bawa:Number($("bawa").value),sukses:Number($("sukses").value)};
+  if(!validTanggal(t)){alert("Tanggal tidak valid.");return}
+  if(!validRecord(v)){alert("Jumlah bawaan dan sukses harus bilangan bulat ≥ 0, dan sukses tidak boleh melebihi bawaan.");return}
   $("bulan").value=t.slice(0,7);
-  if(col){$("simpan").disabled=true;try{await col.doc(t).set(v);$("simpan").textContent="Tersimpan"}catch(err){gagal()}$("simpan").disabled=false}
-  else{data[t]=v;lokal();render();$("simpan").textContent="Tersimpan"}
+  const lama=data[t],berubah=lama&&(lama.bawa!==v.bawa||lama.sukses!==v.sukses);
+  if(berubah&&!confirm("Ganti catatan tanggal "+t+"? Catatan sebelumnya dapat dipulihkan melalui Batalkan perubahan terakhir."))return;
+  catatRevisi(lama?"Ubah catatan "+t:"Tambah catatan "+t,[t]);
+  $("simpan").disabled=true;
+  try{if(col)await col.doc(t).set(v);data[t]=v;lokal();render();$("simpan").textContent="Tersimpan"}
+  catch(err){gagal();$("backupStatus").textContent="Perubahan gagal disimpan: "+err.message}
+  finally{$("simpan").disabled=false}
 };
-function siap(msg){$("status").textContent=msg;$("simpan").disabled=false;$("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];isi();render()}
-function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}catch(e){}siap("Data tersimpan di perangkat ini saja.")}
+function siap(msg){$("status").textContent=msg;$("simpan").disabled=false;$("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];isi();render();cekPengingatBackup();tampilkanRevisi()}
+function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}catch(e){data={}}siap("Data tersimpan di perangkat ini saja.")}
 (async()=>{
   render();
   const db=await window.claude?.use("db"), user=await window.claude?.use("user");
