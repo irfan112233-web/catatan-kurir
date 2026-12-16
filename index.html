@@ -647,6 +647,30 @@ button:active{transform:scale(.975)}
 @media(min-width:700px){main{max-width:640px}.three{gap:11px}.stat{padding:16px}}
 @media(max-width:390px){body{padding-left:12px;padding-right:12px}.app-nav{gap:2px;padding:5px}.nav-item{min-height:54px}.nav-item span{font-size:18px}.nav-item small{font-size:8px}section{padding:15px}.stat{padding:11px 7px}}
 @media(prefers-reduced-motion:reduce){.page{animation:none}}
+
+/* V18 CASCADE FIX: force premium dark surfaces over legacy !important rules */
+:root,:root[data-theme="emerald"],:root[data-theme="ocean"],:root[data-theme="purple"],:root[data-theme="dark"],:root[data-theme="minimalist"]{
+ --bg:#0b1020!important;--card:#141d32!important;--fg:#edf2ff!important;--muted:#9ba9c3!important;--line:#293650!important;
+ --surface-2:#1b2943!important;--surface-3:#223451!important;color-scheme:dark!important;
+}
+:root[data-theme="emerald"]{--accent:#55d6a2!important;--on:#09271d!important}
+:root[data-theme="ocean"]{--accent:#70b9ff!important;--on:#10243b!important}
+:root[data-theme="purple"]{--accent:#b39aff!important;--on:#25183f!important}
+:root[data-theme="dark"]{--accent:#70a7ff!important;--on:#101a30!important}
+:root[data-theme="minimalist"]{--accent:#e5bd83!important;--on:#342515!important}
+body{background:radial-gradient(ellipse at 8% -8%,rgba(112,167,255,.18),transparent 35%),radial-gradient(ellipse at 100% 25%,rgba(116,91,220,.12),transparent 32%),#0b1020!important;color:#edf2ff!important}
+section,#page-catat section{background:linear-gradient(150deg,#192943,#111c30)!important;border:1px solid rgba(166,190,230,.14)!important;color:#edf2ff!important}
+#page-catat .dashboard-summary,.dashboard-summary{background:linear-gradient(145deg,#1b3153,#17243e 68%,#25274e)!important;border:1px solid rgba(130,174,255,.2)!important}
+#page-catat .dashboard-summary .stat,.dashboard-summary .stat{background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025))!important;border:1px solid rgba(157,183,226,.16)!important;color:#edf2ff!important}
+#page-catat .dashboard-summary .row,.dashboard-summary .row{background:rgba(255,255,255,.055)!important;color:#edf2ff!important}
+.stat{background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018))!important;border-color:rgba(157,183,226,.14)!important}
+.hero{background:linear-gradient(125deg,#172b4b,#253c68 55%,#3b3472)!important}
+.app-nav{background:rgba(20,29,50,.94)!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:blur(22px) saturate(150%)}
+.app-nav .nav-item{color:#9ba9c3!important;background:transparent!important}
+.app-nav .nav-item.active{color:#fff!important;background:linear-gradient(145deg,rgba(75,123,190,.5),rgba(35,53,84,.9))!important}
+input,select,textarea{background:#0e1729!important;color:#edf2ff!important;border-color:#30415f!important}
+label,.muted,.stat span{color:#aab8d1!important}
+#page-catat .dashboard-summary .total,.total{color:#83b6ff!important}
 </style>
 </head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
