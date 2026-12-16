@@ -158,6 +158,60 @@ section{padding:18px;border-radius:20px;box-shadow:0 7px 22px rgba(20,55,39,.055
 #page-pengaturan-page button.main{min-height:48px}
 @media(max-width:380px){body{padding-left:11px;padding-right:11px}.hero{gap:11px;padding:19px 14px}.hero-mark{width:54px;height:54px;flex-basis:54px}.hero h1{font-size:23px}.hero p{font-size:11px}.app-nav{width:calc(100% - 16px);bottom:calc(7px + env(safe-area-inset-bottom,0px));padding:6px 3px}.nav-item span{font-size:18px}.nav-item small{font-size:8px}.three{gap:6px}}
 @media print{.app-nav,.hero,#page-riwayat button,#page-pengaturan-page{display:none!important}body{padding:0;background:#fff;color:#111}main{max-width:none}.page{display:none!important}#page-riwayat-page{display:grid!important}section{box-shadow:none;break-inside:avoid}}
+
+/* Hotfix: constrain bottom navigation to a compact bar */
+.app-nav{
+ position:fixed!important;
+ top:auto!important;
+ left:12px!important;
+ right:12px!important;
+ bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+ transform:none!important;
+ width:auto!important;
+ height:76px!important;
+ min-height:76px!important;
+ max-height:76px!important;
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:space-around!important;
+ align-content:center!important;
+ grid-template-columns:none!important;
+ gap:2px!important;
+ padding:7px 5px!important;
+ overflow:hidden!important;
+}
+.app-nav .nav-item{
+ flex:1 1 0!important;
+ width:auto!important;
+ min-width:0!important;
+ min-height:0!important;
+ height:58px!important;
+ max-height:58px!important;
+ align-self:center!important;
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:3px!important;
+ padding:4px 1px!important;
+ margin:0!important;
+}
+.app-nav .nav-item span{
+ display:grid!important;
+ place-items:center!important;
+ width:30px!important;
+ height:27px!important;
+ flex:0 0 27px!important;
+ line-height:1!important;
+}
+.app-nav .nav-item small{
+ display:block!important;
+ line-height:1.1!important;
+ white-space:nowrap!important;
+ font-size:9px!important;
+}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
 </style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
 <nav class="app-nav" aria-label="Navigasi utama">
