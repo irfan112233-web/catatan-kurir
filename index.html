@@ -1230,7 +1230,7 @@ function render(){
     tombol.type="button";
     const tanggalA11y=new Date(key+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
     tombol.setAttribute("aria-label",d?tanggalA11y+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses+", persentase "+pct.toFixed(1)+" persen":tanggalA11y+", belum dicatat");
-    tombol.setAttribute("role","gridcell");if(key===today)tombol.setAttribute("aria-current","date");
+    if(key===today)tombol.setAttribute("aria-current","date");
     tombol.append(el("span","num",String(tgl)));
     if(d){
       tombol.append(el("span","cal-count","Bawa "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count cal-percent",pct.toFixed(0)+"%"));
