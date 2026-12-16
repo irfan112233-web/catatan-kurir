@@ -376,6 +376,38 @@ section h2{font-size:18px!important;letter-spacing:-.45px!important}
 #page-kalender-page .low-dot{background:var(--bad)}
 @media(max-width:360px){.calendar-summary{gap:5px}.calendar-metric{padding:10px 7px}.calendar-metric strong{font-size:17px}#page-kalender-page .cal-day{min-height:69px!important}.calendar-board{padding:9px 6px}}
 
+
+/* Colorful calendar palette: indigo, blue, violet, amber and coral */
+#page-kalender-page .calendar-hero{
+ background:radial-gradient(circle at 92% 5%,rgba(255,255,255,.22),transparent 30%),linear-gradient(130deg,#263b78 0%,#5264b8 52%,#7956b8 100%)!important;
+ box-shadow:0 12px 28px rgba(56,67,139,.2)!important
+}
+#page-kalender-page .calendar-metric:nth-child(1){background:linear-gradient(145deg,#edf3ff,var(--card));border-color:#cbd9ff}
+#page-kalender-page .calendar-metric:nth-child(1) strong{color:#4268c5}
+#page-kalender-page .calendar-metric:nth-child(2){background:linear-gradient(145deg,#f3edff,var(--card));border-color:#dfd0ff}
+#page-kalender-page .calendar-metric:nth-child(2) strong{color:#8056bb}
+#page-kalender-page .calendar-metric:nth-child(3){background:linear-gradient(145deg,#fff5e5,var(--card));border-color:#f5dfb8}
+#page-kalender-page .calendar-metric:nth-child(3) strong{color:#c18425}
+#page-kalender-page .cal-day.recorded{
+ background:linear-gradient(155deg,#e8f0ff,#f4f7ff)!important;
+ border-color:#c6d6ff!important
+}
+#page-kalender-page .cal-day.recorded .num{color:#4168c4!important}
+#page-kalender-page .cal-day.low{
+ background:linear-gradient(155deg,#fff0ed,#fff8f6)!important;
+ border-color:#ffd0c8!important
+}
+#page-kalender-page .cal-day.low .num,#page-kalender-page .cal-day.low .cal-percent{color:#d45c4f!important}
+#page-kalender-page .cal-day .cal-percent{background:#dfe9ff!important;color:#4168c4!important}
+#page-kalender-page .cal-day.low .cal-percent{background:#ffe1dc!important;color:#d45c4f!important}
+#page-kalender-page .cal-day.today{
+ outline:2px solid #e7a83e!important;
+ background:linear-gradient(145deg,#fff2cf,#fff9eb)!important
+}
+#page-kalender-page .cal-day.today .num{color:#9a6816!important}
+#page-kalender-page .cal-dot{background:#4168c4!important}
+#page-kalender-page .low-dot{background:#d45c4f!important}
+
 </style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
 <nav class="app-nav" aria-label="Navigasi utama">
