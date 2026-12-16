@@ -622,4 +622,4 @@ function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}cat
   },()=>$("status").textContent="Data tidak bisa dimuat. Muat ulang halaman.");
 })();
 </script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update())</script></body></html>
