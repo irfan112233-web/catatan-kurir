@@ -38,6 +38,25 @@ button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .cal-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:4px}
 body,input{font-variant-numeric:tabular-nums}
 
+.monthly-pay{background:linear-gradient(140deg,color-mix(in srgb,var(--accent) 9%,var(--card)),var(--card))}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pay-card{min-width:0;padding:14px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:grid;gap:5px}
+.pay-card span{font-size:11px;font-weight:700;color:var(--muted)}
+.pay-card strong{font:700 clamp(17px,4.5vw,22px) var(--head);overflow-wrap:anywhere;color:var(--accent)}
+.pay-card.incentive strong{color:#b7791f}
+.pay-card small{font-size:10px;line-height:1.35;color:var(--muted)}
+.chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.chart-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.legend-success{background:#15966b}.legend-problem{background:#e08b50}
+.chart-list{display:grid;gap:13px}
+.chart-week{display:grid;gap:5px}
+.chart-week-title{font-size:11px;font-weight:700;color:var(--muted)}
+.chart-line{display:grid;grid-template-columns:68px minmax(0,1fr) 28px;gap:7px;align-items:center;font-size:10px}
+.chart-track{height:9px;border-radius:20px;background:var(--bg);overflow:hidden}
+.chart-fill{height:100%;border-radius:20px;min-width:0}
+.chart-fill.success{background:#15966b}.chart-fill.problem{background:#e08b50}
+.chart-value{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
 /* visual refresh */
 :root{--bg:#f2f6f3;--card:#fff;--fg:#172b24;--muted:#718078;--line:#e1e9e4;--accent:#087653;--on:#fff;--bad:#c54d45}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a16;--card:#192720;--fg:#e8f2ec;--muted:#9aada2;--line:#304238;--accent:#59c99a;--on:#092218;--bad:#ff8d83}}
@@ -115,6 +134,19 @@ main>.muted:last-child{padding:0 4px;font-size:11px;line-height:1.6}
 <div class="stat"><b id="tSukses">0</b><span>Sukses</span></div>
 <div class="stat"><b id="tMasalah" class="bad">0</b><span>Bermasalah</span></div>
 </div></section>
+<section class="monthly-pay">
+<h2>Pendapatan bulan ini</h2>
+<div class="pay-grid">
+<div class="pay-card"><span>Total gaji</span><strong id="gajiBulanan">Rp0</strong><small id="hariMasuk">0 hari masuk × Rp135.000</small></div>
+<div class="pay-card incentive"><span>Total insentif</span><strong id="insentifBulanan">Rp0</strong><small>Dihitung terpisah dari gaji</small></div>
+</div>
+</section>
+<section>
+<h2>Diagram statistik paket</h2>
+<div class="chart-legend"><span><i class="legend-success"></i>Sukses</span><span><i class="legend-problem"></i>Bermasalah</span></div>
+<div id="diagram" class="chart-list" aria-label="Diagram paket mingguan"></div>
+<div class="muted">Perbandingan jumlah paket sukses dan bermasalah per minggu.</div>
+</section>
 <section>
 <div class="row" style="align-items:center"><h2>Kalender bulanan</h2><span class="muted" id="kalenderLabel"></span></div>
 <div class="calendar" id="kalender" aria-label="Kalender catatan harian"></div>
@@ -152,6 +184,23 @@ function render(){
   $("tBawa").textContent=sum(hari,d=>d.bawa);
   $("tSukses").textContent=sum(hari,d=>d.sukses);
   $("tMasalah").textContent=sum(hari,d=>d.bawa-d.sukses);
+  const totalGaji=hari.length*UPAH, totalInsentif=sum(hari,d=>insentif(d.sukses));
+  $("gajiBulanan").textContent=rp(totalGaji);
+  $("insentifBulanan").textContent=rp(totalInsentif);
+  $("hariMasuk").textContent=hari.length+" hari masuk × "+rp(UPAH);
+  const diagram=$("diagram");diagram.replaceChildren();
+  const minggu=Array.from({length:5},(_,i)=>({nama:"Minggu "+(i+1),sukses:0,masalah:0}));
+  hari.forEach(d=>{const idx=Math.min(4,Math.floor((Number(d.tgl.slice(8))-1)/7));minggu[idx].sukses+=d.sukses;minggu[idx].masalah+=Math.max(0,d.bawa-d.sukses)});
+  const puncak=Math.max(1,...minggu.flatMap(w=>[w.sukses,w.masalah]));
+  minggu.forEach(w=>{
+    const blok=el("div","chart-week");blok.append(el("div","chart-week-title",w.nama));
+    [["Sukses",w.sukses,"success"],["Bermasalah",w.masalah,"problem"]].forEach(([nama,nilai,kelas])=>{
+      const line=el("div","chart-line"),track=el("div","chart-track"),fill=el("div","chart-fill "+kelas);
+      fill.style.width=(nilai/puncak*100)+"%";track.append(fill);
+      line.append(el("span",null,nama),track,el("span","chart-value",String(nilai)));blok.append(line);
+    });
+    diagram.append(blok);
+  });
   const kalender=$("kalender"), namaBulan=new Date(y,m-1,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
   $("kalenderLabel").textContent=namaBulan;
   kalender.replaceChildren();
