@@ -671,6 +671,82 @@ section,#page-catat section{background:linear-gradient(150deg,#192943,#111c30)!i
 input,select,textarea{background:#0e1729!important;color:#edf2ff!important;border-color:#30415f!important}
 label,.muted,.stat span{color:#aab8d1!important}
 #page-catat .dashboard-summary .total,.total{color:#83b6ff!important}
+
+/* V19: explicit dark styling for actual Statistik DOM and legacy high-specificity rules */
+html body{background:#0b1020!important;color:#edf2ff!important}
+html body main .page>section,
+html body main #page-statistik>section,
+html body main #page-statistik>label,
+html body main #page-gaji-page>section,
+html body main #page-riwayat-page>section,
+html body main #page-pengaturan-page>section,
+html body main #page-kalender-page>section{
+ background:linear-gradient(150deg,#192943,#111c30)!important;
+ border:1px solid rgba(166,190,230,.15)!important;color:#edf2ff!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.2)!important
+}
+html body main #page-statistik>.monthly-pay{
+ background:linear-gradient(145deg,#1b3153,#17243e 68%,#25274e)!important;
+ border:1px solid rgba(130,174,255,.2)!important
+}
+html body main #page-statistik .pay-card{
+ background:linear-gradient(145deg,#101b30,#17243a)!important;
+ border:1px solid rgba(157,183,226,.15)!important;color:#edf2ff!important
+}
+html body main #page-statistik .pay-card span,
+html body main #page-statistik .pay-card small{color:#aab8d1!important}
+html body main #page-statistik .pay-card strong{color:#83b6ff!important}
+html body main #page-statistik .pay-card.incentive strong{color:#f1c477!important}
+html body main #page-statistik .trend-month{
+ background:linear-gradient(155deg,#172640,#111c30)!important;
+ border:1px solid rgba(157,183,226,.15)!important;
+ border-radius:18px!important;box-shadow:0 8px 20px rgba(0,0,0,.18)!important
+}
+html body main #page-statistik .trend-donut-center{
+ background:transparent!important;border:0!important;box-shadow:none!important
+}
+html body main #page-statistik .trend-donut:before{
+ background:#172640!important;box-shadow:inset 0 1px 5px rgba(0,0,0,.35)!important
+}
+html body main #page-statistik .trend-donut-center strong{color:#edf2ff!important}
+html body main #page-statistik .trend-donut-center span,
+html body main #page-statistik .trend-month-label{color:#aab8d1!important}
+html body main #page-statistik .package-bars{
+ border-color:#344563!important;
+ background:repeating-linear-gradient(to bottom,transparent 0,transparent 44px,rgba(157,183,226,.12) 45px)!important
+}
+html body main #page-statistik .package-bar-value,
+html body main #page-statistik .package-bar-label{color:#aab8d1!important}
+html body main #page-statistik .chart-legend{color:#aab8d1!important}
+html body main .app-nav{
+ background:rgba(20,29,50,.96)!important;border:1px solid rgba(255,255,255,.14)!important;
+ box-shadow:0 12px 35px rgba(0,0,0,.38)!important
+}
+html body main .app-nav .nav-item{color:#9ba9c3!important}
+html body main .app-nav .nav-item.active{
+ color:#fff!important;background:linear-gradient(145deg,rgba(75,123,190,.5),rgba(35,53,84,.9))!important
+}
+html body main h1,html body main h2{color:#edf2ff!important}
+html body main label,html body main .muted{color:#aab8d1!important}
+html body main input,html body main select,html body main textarea{
+ background:#0e1729!important;color:#edf2ff!important;border-color:#30415f!important
+}
+html body main .hero{background:linear-gradient(125deg,#172b4b,#253c68 55%,#3b3472)!important}
+html body main #page-catat .dashboard-summary{
+ background:linear-gradient(145deg,#1b3153,#17243e 68%,#25274e)!important
+}
+html body main #page-catat .dashboard-summary .stat{
+ background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.025))!important;
+ border:1px solid rgba(157,183,226,.16)!important;color:#edf2ff!important
+}
+html body main #page-kalender-page .calendar-board,
+html body main #page-kalender-page .calendar-summary,
+html body main #page-kalender-page .calendar-hero{
+ background:#172640!important;color:#edf2ff!important;border-color:#344563!important
+}
+html body main #page-kalender-page .cal-day{background:#101b30!important;color:#edf2ff!important}
+html body main #page-riwayat-page .day{background:#101b30!important;color:#edf2ff!important}
+
 </style>
 </head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
