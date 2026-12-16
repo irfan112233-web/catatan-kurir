@@ -295,6 +295,11 @@ section h2{font-size:18px!important;letter-spacing:-.45px!important}
 :root[data-theme="dark"] .app-nav .nav-item.active{background:#24483b!important;color:#79e0b5!important}
 :root[data-theme="minimalist"] .app-nav .nav-item.active{background:#eee7d9!important;color:#76603d!important}
 @media(max-width:380px){.theme-grid{gap:7px}.theme-choice{padding:8px}.theme-choice[aria-pressed="true"]{padding:7px}}
+
+#homePersentase{font-size:clamp(16px,4vw,21px)}
+#page-kalender-page .cal-day{gap:2px}
+#page-kalender-page .cal-count{font-size:9px}
+#page-riwayat-page .success{color:var(--accent);font-weight:700}
 </style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
 <nav class="app-nav" aria-label="Navigasi utama">
@@ -312,6 +317,7 @@ section h2{font-size:18px!important;letter-spacing:-.45px!important}
 <div class="stat"><b id="homeBawa">0</b><span>Paket bawaan</span></div>
 <div class="stat"><b id="homeSukses">0</b><span>Paket sukses</span></div>
 <div class="stat"><b id="homeMasalah">0</b><span>Bermasalah</span></div>
+<div class="stat"><b id="homePersentase">—</b><span>Persentase sukses</span></div>
 </div>
 <div class="row"><span class="muted">Pendapatan bulan ini</span><strong id="homePendapatan" class="total">Rp0</strong></div>
 <div class="muted" id="homeHariMasuk">0 hari masuk bulan ini</div>
@@ -407,7 +413,7 @@ section h2{font-size:18px!important;letter-spacing:-.45px!important}
 <div class="muted" id="backupStatus" role="status"></div>
 </section>
 </div>
-<div class="muted">Upah Rp135.000 per hari masuk. Insentif per hari dari paket sukses: 70–79 Rp15.000, 80–89 Rp20.000, 90 ke atas Rp30.000.</div>
+<div class="muted">Upah Rp135.000 per hari masuk. Insentif harian hanya diberikan jika persentase sukses minimal 95%; tarif mengikuti jumlah paket sukses: 70–79 Rp15.000, 80–89 Rp20.000, 90 ke atas Rp30.000.</div>
 </main>
 <script>
 
@@ -435,7 +441,8 @@ document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.addEventListen
 
 try{const p=JSON.parse(localStorage.getItem("kurir_pengaturan")||"null");if(p&&Number.isFinite(p.upah)&&p.tarif){UPAH=Math.max(0,p.upah);TARIF={70:Math.max(0,+p.tarif[70]||0),80:Math.max(0,+p.tarif[80]||0),90:Math.max(0,+p.tarif[90]||0)}}}catch(e){}
 const rp=n=>"Rp"+n.toLocaleString("id-ID");
-const insentif=s=>s>=90?TARIF[90]:s>=80?TARIF[80]:s>=70?TARIF[70]:0;
+const persentase=(s,b)=>b>0?Math.min(100,Math.max(0,s/b*100)):0;
+const insentif=(s,b)=>persentase(s,b)<95?0:(s>=90?TARIF[90]:s>=80?TARIF[80]:s>=70?TARIF[70]:0);
 const pad=n=>String(n).padStart(2,"0");
 const now=new Date(), today=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 $("tgl").value=today; $("bulan").value=today.slice(0,7);
@@ -461,15 +468,18 @@ function render(){
   $("tMasalah").textContent=sum(hari,d=>d.bawa-d.sukses);
   const td=data[today]||{bawa:0,sukses:0};
   $("homeBawa").textContent=td.bawa||0;$("homeSukses").textContent=td.sukses||0;$("homeMasalah").textContent=Math.max(0,(td.bawa||0)-(td.sukses||0));
-  $("homePendapatan").textContent=rp(hari.length*UPAH+sum(hari,d=>insentif(d.sukses)));
+  const pctHari=persentase(td.sukses||0,td.bawa||0);
+  $("homePersentase").textContent=td.bawa?pctHari.toFixed(1)+"%":"—";
+  $("homePersentase").style.color=td.bawa&&pctHari<95?"var(--bad)":"var(--accent)";
+  $("homePendapatan").textContent=rp(hari.length*UPAH+sum(hari,d=>insentif(d.sukses,d.bawa)));
   $("homeHariMasuk").textContent=hari.length+" hari masuk bulan ini";
-  const totalGaji=hari.length*UPAH, totalInsentif=sum(hari,d=>insentif(d.sukses));
+  const totalGaji=hari.length*UPAH, totalInsentif=sum(hari,d=>insentif(d.sukses,d.bawa));
   $("gajiBulanan").textContent=rp(totalGaji);
   $("insentifBulanan").textContent=rp(totalInsentif);
   $("hariMasuk").textContent=hari.length+" hari masuk × "+rp(UPAH);
   const tren=$("trenPendapatan");tren.replaceChildren();
   const awal=new Date(y,m-1-5,1), bulanTren=Array.from({length:6},(_,i)=>new Date(awal.getFullYear(),awal.getMonth()+i,1));
-  const nilaiTren=bulanTren.map(dt=>{const key=dt.getFullYear()+"-"+pad(dt.getMonth()+1);const ds=Object.keys(data).filter(k=>k.startsWith(key)).map(k=>data[k]);return {label:dt.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),g:ds.length*UPAH,i:sum(ds,d=>insentif(d.sukses))}});
+  const nilaiTren=bulanTren.map(dt=>{const key=dt.getFullYear()+"-"+pad(dt.getMonth()+1);const ds=Object.keys(data).filter(k=>k.startsWith(key)).map(k=>data[k]);return {label:dt.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),g:ds.length*UPAH,i:sum(ds,d=>insentif(d.sukses,d.bawa))}});
   const maks=Math.max(1,...nilaiTren.flatMap(v=>[v.g,v.i]));
   nilaiTren.forEach(v=>{
     const b=el("div","trend-month"),bars=el("div","trend-bars");
@@ -506,28 +516,29 @@ function render(){
     tombol.setAttribute("aria-label",d?key+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses:key+", belum dicatat");
     tombol.append(el("span","num",String(tgl)));
     if(d){
-      tombol.append(el("span","cal-count","Bawaan "+d.bawa),el("span","cal-count","Sukses "+d.sukses));
+      tombol.append(el("span","cal-count","Bawaan "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count",persentase(d.sukses,d.bawa).toFixed(1)+"%"));
     }else tombol.append(el("span","cal-count","—"));
     tombol.onclick=()=>{$("tgl").value=key;isi();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus()};
     kalender.append(tombol);
   }
   slip($("slip1"),"Cair 20 "+nm(y,m-1),half,
     [row("Tgl 1–15: "+A.length+" hari × "+rp(UPAH),rp(gA)),row("Dibayar setengah",rp(half))],
-    sum(A,d=>insentif(d.sukses)),"Tgl 1–15");
+    sum(A,d=>insentif(d.sukses,d.bawa)),"Tgl 1–15");
   slip($("slip2"),"Cair 5 "+nm(y,m),gB+half,
     [row("Tgl 16–"+akhir+": "+B.length+" hari × "+rp(UPAH),rp(gB)),row("Sisa setengah tgl 1–15",rp(half))],
-    sum(B,d=>insentif(d.sukses)),"Tgl 16–"+akhir);
+    sum(B,d=>insentif(d.sukses,d.bawa)),"Tgl 16–"+akhir);
   const list=$("riwayat");list.replaceChildren();
   if(!hari.length)list.append(el("div","muted","Belum ada catatan di bulan ini. Isi form di atas lalu tekan Simpan."));
   for(const d of hari.filter(d=>{const q=($("cariRiwayat")?.value||"").toLowerCase().trim();return !q||d.tgl.includes(q)||d.tgl.split("-").reverse().join("/").includes(q)}).reverse()){
-    const box=el("div","day"), ins=insentif(d.sukses);
+    const box=el("div","day"), ins=insentif(d.sukses,d.bawa), pct=persentase(d.sukses,d.bawa);
     const aksi=el("div");aksi.style.cssText="display:flex;gap:8px";
     const u=el("button",null,"Ubah");u.onclick=()=>{$("tgl").value=d.tgl;isi();$("bawa").focus();$("form").scrollIntoView({behavior:"smooth"})};
     const h=el("button",hapus===d.tgl?"bad":null,hapus===d.tgl?"Yakin hapus?":"Hapus");
     h.onclick=()=>{if(hapus!==d.tgl){hapus=d.tgl;render();return}hapus=null;buang(d.tgl)};
     aksi.append(u,h);
     box.append(row(new Date(d.tgl+"T00:00").toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short"}),"Insentif "+rp(ins)),
-      el("div","muted","Bawaan "+d.bawa+" · Sukses "+d.sukses+" · Bermasalah "+(d.bawa-d.sukses)),aksi);
+      el("div","muted","Bawaan "+d.bawa+" · Sukses "+d.sukses+" · Bermasalah "+(d.bawa-d.sukses)),
+      el("div",pct<95?"muted":"success","Persentase pengiriman "+pct.toFixed(1)+"%"+(pct<95?" · Tidak memenuhi syarat insentif":" · Memenuhi syarat insentif")),aksi);
     list.append(box);
   }
 }
@@ -535,7 +546,8 @@ function hitung(){
   const b=+$("bawa").value, s=+$("sukses").value;
   $("masalah").value=Math.max(0,b-s);
   $("sukses").setCustomValidity(s>b?"Sukses tidak boleh lebih dari total bawaan":"");
-  $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Upah "+rp(UPAH)+" · Insentif "+rp(insentif(s));
+  const pct=persentase(s,b);
+  $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Persentase "+pct.toFixed(1)+"% · Upah "+rp(UPAH)+" · Insentif "+rp(insentif(s,b))+(pct<95?" (tidak memenuhi syarat 95%)":"");
 }
 function isi(){const d=data[$("tgl").value];$("bawa").value=d?d.bawa:"";$("sukses").value=d?d.sukses:"";$("simpan").textContent=d?"Simpan perubahan":"Simpan";hitung()}
 function lokal(){try{localStorage.setItem("kurir",JSON.stringify(data))}catch(e){$("status").textContent="Penyimpanan diblokir. Data hilang jika halaman ditutup."}}
@@ -551,7 +563,7 @@ $("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TAR
 $("simpanAturan").onclick=()=>{const vals=[$("aturUpah").value,$("aturIns70").value,$("aturIns80").value,$("aturIns90").value].map(Number);if(vals.some(v=>!Number.isFinite(v)||v<0)){alert("Nilai tarif tidak valid.");return}UPAH=vals[0];TARIF={70:vals[1],80:vals[2],90:vals[3]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));render();alert("Pengaturan pendapatan disimpan.")};
 $("backupJson").onclick=()=>{const blob=new Blob([JSON.stringify({app:"Catatan Kurir",version:1,exportedAt:new Date().toISOString(),data,settings:{upah:UPAH,tarif:TARIF}},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="backup-catatan-kurir-"+today+".json";a.click();URL.revokeObjectURL(a.href);$("backupStatus").textContent="Backup berhasil dibuat."};
 $("pulihkanJson").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=="Catatan Kurir"||!obj.data||typeof obj.data!=="object"||Array.isArray(obj.data))throw Error("Format backup tidak dikenali");for(const [k,v] of Object.entries(obj.data)){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(k)||!v||!Number.isFinite(+v.bawa)||!Number.isFinite(+v.sukses)||+v.bawa<0||+v.sukses<0||+v.sukses>+v.bawa)throw Error("Ada catatan yang tidak valid")}if(!confirm("Pulihkan "+Object.keys(obj.data).length+" catatan? Data dengan tanggal sama akan diganti."))return;data={...data,...obj.data};if(col){for(const [k,v] of Object.entries(obj.data))await col.doc(k).set(v)}else lokal();if(obj.settings&&Number.isFinite(obj.settings.upah)&&obj.settings.tarif){UPAH=Math.max(0,+obj.settings.upah);TARIF={70:Math.max(0,+obj.settings.tarif[70]||0),80:Math.max(0,+obj.settings.tarif[80]||0),90:Math.max(0,+obj.settings.tarif[90]||0)};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}))}render();isi();$("backupStatus").textContent="Pemulihan selesai."}catch(err){$("backupStatus").textContent="Gagal memulihkan: "+err.message}finally{e.target.value=""}};
-$("eksporCsv").onclick=()=>{const rows=[["Tanggal","Total bawaan","Sukses","Bermasalah","Gaji","Insentif","Total pendapatan"],...Object.keys(data).sort().map(k=>{const d=data[k],g=UPAH,i=insentif(d.sukses);return [k,d.bawa,d.sukses,d.bawa-d.sukses,g,i,g+i]})];const csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="riwayat-catatan-kurir.csv";a.click();URL.revokeObjectURL(url)};
+$("eksporCsv").onclick=()=>{const rows=[["Tanggal","Total bawaan","Sukses","Bermasalah","Persentase sukses","Gaji","Insentif","Total pendapatan"],...Object.keys(data).sort().map(k=>{const d=data[k],g=UPAH,i=insentif(d.sukses,d.bawa);return [k,d.bawa,d.sukses,d.bawa-d.sukses,persentase(d.sukses,d.bawa).toFixed(1)+"%",g,i,g+i]})];const csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="riwayat-catatan-kurir.csv";a.click();URL.revokeObjectURL(url)};
 $("form").onsubmit=async e=>{
   e.preventDefault();
   const t=$("tgl").value, v={bawa:+$("bawa").value,sukses:+$("sukses").value};
