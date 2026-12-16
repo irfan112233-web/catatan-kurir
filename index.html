@@ -212,6 +212,59 @@ section{padding:18px;border-radius:20px;box-shadow:0 7px 22px rgba(20,55,39,.055
  font-size:9px!important;
 }
 body{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+
+/* Dashboard redesign inspired by the supplied finance-app reference */
+:root{--bg:#edf6f1;--card:#fff;--fg:#18352b;--muted:#788a81;--line:#e1ece5;--accent:#07845e;--on:#fff;--bad:#c94f4a}
+body{padding:16px 14px calc(112px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(180deg,#e3f3eb 0,#f3f8f5 240px,var(--bg) 100%)!important}
+main{max-width:500px!important;gap:15px!important}
+.hero{min-height:138px!important;padding:20px!important;border-radius:25px!important;background:linear-gradient(135deg,#075b43 0%,#07845f 58%,#16a77a 100%)!important;box-shadow:0 14px 30px rgba(3,91,62,.18)!important}
+.hero-mark{width:58px!important;height:58px!important;flex-basis:58px!important;border-radius:19px!important;background:rgba(255,255,255,.17)!important}
+.hero h1{font-size:26px!important;letter-spacing:-.8px!important}
+.hero p{font-size:12px!important}
+.eyebrow{font-size:9px!important;letter-spacing:2px!important}
+.app-nav{position:fixed!important;left:14px!important;right:14px!important;bottom:calc(9px + env(safe-area-inset-bottom,0px))!important;top:auto!important;transform:none!important;width:auto!important;height:76px!important;min-height:76px!important;max-height:76px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-around!important;gap:2px!important;padding:7px 5px!important;border:1px solid rgba(220,235,226,.95)!important;border-radius:23px!important;background:rgba(255,255,255,.96)!important;box-shadow:0 10px 30px rgba(28,73,51,.15)!important;backdrop-filter:blur(18px)!important}
+.app-nav .nav-item{flex:1 1 0!important;height:60px!important;max-height:60px!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 1px!important;border:0!important;border-radius:16px!important;background:transparent!important;color:#7c8d85!important}
+.app-nav .nav-item span{width:30px!important;height:28px!important;flex:0 0 28px!important;display:grid!important;place-items:center!important;font-size:21px!important;font-weight:700!important;line-height:1!important}
+.app-nav .nav-item small{font-size:9px!important;line-height:1.1!important;white-space:nowrap!important;font-weight:700!important}
+.app-nav .nav-item.active{background:#def4e8!important;color:#087653!important}
+.page{gap:14px!important}
+.page>section, .page>label{border-radius:23px!important}
+section{padding:19px!important;border:1px solid rgba(220,233,225,.9)!important;border-radius:23px!important;box-shadow:0 8px 24px rgba(28,73,51,.055)!important;gap:14px!important}
+section h2{font-size:18px!important;letter-spacing:-.45px!important}
+#page-catat .dashboard-summary{background:linear-gradient(145deg,#e1f6eb,#f5fbf7)!important;border:0!important}
+#page-catat .dashboard-summary .stat{background:rgba(255,255,255,.84)!important;border:1px solid rgba(220,235,226,.8)!important;border-radius:17px!important}
+#page-catat .dashboard-summary .row{margin-top:4px;padding:13px 14px;border-radius:16px;background:rgba(255,255,255,.72)}
+#page-catat #form{gap:14px!important}
+#page-catat input{min-height:50px!important;border-radius:14px!important;background:#f2f7f4!important}
+#page-catat button.main{min-height:54px!important;border-radius:16px!important}
+#page-statistik>label{padding:13px 15px!important;border:1px solid var(--line)!important;border-radius:17px!important;background:#fff!important}
+#page-statistik>label input{margin-top:3px}
+#page-statistik .three .stat{padding:14px 10px!important;border-radius:17px!important;background:#f0f6f2!important;border:1px solid #e1eae4!important}
+#page-statistik .monthly-pay{padding:21px!important;background:linear-gradient(145deg,#e0f5e9,#f3fbf6)!important;border:0!important}
+#page-statistik .pay-card{padding:16px 14px!important;border:0!important;border-radius:20px!important;background:rgba(255,255,255,.88)!important}
+#page-statistik .pay-card strong{font-size:clamp(18px,5vw,23px)!important}
+#page-statistik .pay-card span{font-size:12px!important}
+#page-statistik .pay-card small{font-size:11px!important}
+#page-statistik section:has(#trenPendapatan){padding:21px!important}
+#trenPendapatan{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important;align-items:end!important}
+.trend-month{display:grid;gap:8px;min-width:0;text-align:center}
+.trend-bars{height:150px;display:flex;align-items:flex-end;justify-content:center;gap:9px;padding:10px 5px 0;border-bottom:1px solid var(--line);background:linear-gradient(to bottom,transparent 24%,rgba(8,132,94,.045) 25%,transparent 26%,transparent 49%,rgba(8,132,94,.045) 50%,transparent 51%,transparent 74%,rgba(8,132,94,.045) 75%,transparent 76%)}
+.trend-col{height:100%;flex:0 1 31px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
+.trend-bar-track{height:116px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.trend-bar-fill{width:100%;min-height:3px;border-radius:8px 8px 3px 3px}
+.trend-bar-fill.salary{background:linear-gradient(180deg,#24b889,#087653)}
+.trend-bar-fill.bonus{background:linear-gradient(180deg,#f0b36d,#df884b)}
+.trend-value{font-size:9px;font-weight:700;color:var(--fg);white-space:nowrap}
+#page-statistik .chart-week{padding:9px 0;border-bottom:1px solid var(--line)}
+#page-statistik .chart-track{height:10px;border-radius:20px;background:#edf3ef}
+#page-statistik .chart-line{grid-template-columns:76px minmax(0,1fr) 32px;font-size:11px}
+#page-kalender-page .calendar{gap:6px}
+#page-kalender-page .cal-day{border-radius:13px;min-height:65px}
+#page-gaji-page section{padding:21px!important}
+#page-riwayat-page .day{border:1px solid var(--line)!important;border-radius:17px!important;background:#f5f9f6!important}
+#page-pengaturan-page input{border-radius:13px!important}
+#page-pengaturan-page button.main{border-radius:15px!important}
+@media(max-width:380px){body{padding-left:11px!important;padding-right:11px!important}.hero{padding:17px!important}.hero h1{font-size:23px!important}.app-nav{left:9px!important;right:9px!important}.app-nav .nav-item small{font-size:8px!important}#trenPendapatan{gap:7px!important}.trend-bars{gap:6px!important}.trend-value{font-size:8px!important}section{padding:16px!important}}
 </style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
 <nav class="app-nav" aria-label="Navigasi utama">
@@ -362,8 +415,16 @@ function render(){
   const awal=new Date(y,m-1-5,1), bulanTren=Array.from({length:6},(_,i)=>new Date(awal.getFullYear(),awal.getMonth()+i,1));
   const nilaiTren=bulanTren.map(dt=>{const key=dt.getFullYear()+"-"+pad(dt.getMonth()+1);const ds=Object.keys(data).filter(k=>k.startsWith(key)).map(k=>data[k]);return {label:dt.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),g:ds.length*UPAH,i:sum(ds,d=>insentif(d.sukses))}});
   const maks=Math.max(1,...nilaiTren.flatMap(v=>[v.g,v.i]));
-  nilaiTren.forEach(v=>{const b=el("div","chart-week");b.append(el("div","chart-week-title",v.label));
-    [["Gaji",v.g,"success"],["Insentif",v.i,"problem"]].forEach(([n,val,c])=>{const l=el("div","chart-line"),t=el("div","chart-track"),fill=el("div","chart-fill "+c);fill.style.width=(val/maks*100)+"%";t.append(fill);l.append(el("span",null,n),t,el("span","chart-value",val>=1000000?(val/1000000).toFixed(1)+"jt":String(Math.round(val/1000))+"k"));b.append(l)});tren.append(b)});
+  nilaiTren.forEach(v=>{
+    const b=el("div","trend-month"),bars=el("div","trend-bars");
+    [["Gaji",v.g,"salary"],["Insentif",v.i,"bonus"]].forEach(([nama,nilai,kelas])=>{
+      const col=el("div","trend-col"),track=el("div","trend-bar-track"),fill=el("div","trend-bar-fill "+kelas);
+      fill.style.height=(nilai/maks*100)+"%";track.append(fill);
+      col.append(track,el("span","trend-value",nilai>=1000000?(nilai/1000000).toFixed(1)+"jt":String(Math.round(nilai/1000))+"k"));
+      bars.append(col);
+    });
+    b.append(bars,el("div","chart-week-title",v.label));tren.append(b);
+  });
   const diagram=$("diagram");diagram.replaceChildren();
   const minggu=Array.from({length:5},(_,i)=>({nama:"Minggu "+(i+1),sukses:0,masalah:0}));
   hari.forEach(d=>{const idx=Math.min(4,Math.floor((Number(d.tgl.slice(8))-1)/7));minggu[idx].sukses+=d.sukses;minggu[idx].masalah+=Math.max(0,d.bawa-d.sukses)});
