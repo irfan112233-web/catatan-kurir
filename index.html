@@ -1,0 +1,141 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b6b55"><title>Catatan Kurir</title>
+<meta name="claude:search" content="Aplikasi pencatatan paket kurir harian: total bawaan, sukses, bermasalah, hari masuk, gaji dan insentif. Menghitung pencairan tanggal 20 dan tanggal 5.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* satu kolom: input, slip pencairan, riwayat */
+:root{--bg:#eef1ef;--card:#fff;--fg:#17211d;--muted:#5d6b65;--line:#d3dbd7;--accent:#0b6b55;--on:#fff;--bad:#b3372b;
+--body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101513;--card:#19201d;--fg:#e7eeea;--muted:#98a8a1;--line:#2d3833;--accent:#4cc4a2;--on:#06231b;--bad:#f08a7e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101513;--card:#19201d;--fg:#e7eeea;--muted:#98a8a1;--line:#2d3833;--accent:#4cc4a2;--on:#06231b;--bad:#f08a7e;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:auto;display:grid;gap:14px}
+h1,h2{font-family:var(--head);margin:0;line-height:1.2}h1{font-size:26px}h2{font-size:17px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+input{font:16px var(--body);width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{font:600 14px var(--body);padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat b{display:block;font:700 24px var(--head)}.stat span,.muted{color:var(--muted);font-size:13px}
+.row{display:flex;justify-content:space-between;gap:10px}.row>:last-child{text-align:right;white-space:nowrap}
+.box{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:3px}
+.total{font:700 22px var(--head);color:var(--accent)}
+.bad{color:var(--bad)}
+.day{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
+.day button{padding:4px 10px;font-size:13px}
+body,input{font-variant-numeric:tabular-nums}
+</style>
+<style>body{margin:0}</style></head><body><main>
+<header><h1>Catatan Kurir</h1><div class="muted" id="status" role="status">Memuat data…</div></header>
+<section>
+<h2>Catat hari masuk</h2>
+<form id="form" style="display:grid;gap:10px">
+<label>Tanggal<input type="date" id="tgl" required></label>
+<div class="three">
+<label>Total bawaan<input type="number" id="bawa" min="0" inputmode="numeric" required></label>
+<label>Sukses<input type="number" id="sukses" min="0" inputmode="numeric" required></label>
+<label>Bermasalah<input id="masalah" readonly tabindex="-1" value="0"></label>
+</div>
+<div class="muted" id="pratinjau"></div>
+<button class="main" id="simpan" disabled>Simpan</button>
+</form>
+</section>
+<label>Bulan kerja<input type="month" id="bulan"></label>
+<section><div class="three">
+<div class="stat"><b id="tBawa">0</b><span>Total bawaan</span></div>
+<div class="stat"><b id="tSukses">0</b><span>Sukses</span></div>
+<div class="stat"><b id="tMasalah" class="bad">0</b><span>Bermasalah</span></div>
+</div></section>
+<section id="slip1"></section>
+<section id="slip2"></section>
+<section><h2>Riwayat</h2><div id="riwayat" style="display:grid;gap:8px"></div></section>
+<div class="muted">Upah Rp135.000 per hari masuk. Insentif per hari dari paket sukses: 70–79 Rp15.000, 80–89 Rp20.000, 90 ke atas Rp30.000.</div>
+</main>
+<script>
+const UPAH=135000, $=id=>document.getElementById(id);
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+const insentif=s=>s>=90?30000:s>=80?20000:s>=70?15000:0;
+const pad=n=>String(n).padStart(2,"0");
+const now=new Date(), today=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+$("tgl").value=today; $("bulan").value=today.slice(0,7);
+let data={}, col=null, hapus=null;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function row(a,b,cls){const r=el("div","row "+(cls||""));r.append(el("span",null,a),el("span",null,b));return r}
+function slip(node,judul,gaji,rincian,ins,ket){
+  const g=el("div","box");g.append(el("div","muted","Gaji"),...rincian,row("Gaji cair",rp(gaji),"total"));
+  const i=el("div","box");i.append(el("div","muted","Insentif (terpisah, dibayar penuh)"),row(ket,rp(ins),"total"));
+  node.replaceChildren(el("h2",null,judul),g,i);
+}
+function render(){
+  const bln=$("bulan").value||today.slice(0,7), [y,m]=bln.split("-").map(Number);
+  const hari=Object.keys(data).filter(k=>k.startsWith(bln)).sort().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0}));
+  const sum=(a,f)=>a.reduce((t,d)=>t+f(d),0);
+  const A=hari.filter(d=>+d.tgl.slice(8)<=15), B=hari.filter(d=>+d.tgl.slice(8)>15);
+  const gA=A.length*UPAH, gB=B.length*UPAH, half=gA/2;
+  const nm=(yy,mm)=>new Date(yy,mm,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+  const akhir=new Date(y,m,0).getDate();
+  $("tBawa").textContent=sum(hari,d=>d.bawa);
+  $("tSukses").textContent=sum(hari,d=>d.sukses);
+  $("tMasalah").textContent=sum(hari,d=>d.bawa-d.sukses);
+  slip($("slip1"),"Cair 20 "+nm(y,m-1),half,
+    [row("Tgl 1–15: "+A.length+" hari × "+rp(UPAH),rp(gA)),row("Dibayar setengah",rp(half))],
+    sum(A,d=>insentif(d.sukses)),"Tgl 1–15");
+  slip($("slip2"),"Cair 5 "+nm(y,m),gB+half,
+    [row("Tgl 16–"+akhir+": "+B.length+" hari × "+rp(UPAH),rp(gB)),row("Sisa setengah tgl 1–15",rp(half))],
+    sum(B,d=>insentif(d.sukses)),"Tgl 16–"+akhir);
+  const list=$("riwayat");list.replaceChildren();
+  if(!hari.length)list.append(el("div","muted","Belum ada catatan di bulan ini. Isi form di atas lalu tekan Simpan."));
+  for(const d of hari.reverse()){
+    const box=el("div","day"), ins=insentif(d.sukses);
+    const aksi=el("div");aksi.style.cssText="display:flex;gap:8px";
+    const u=el("button",null,"Ubah");u.onclick=()=>{$("tgl").value=d.tgl;isi();$("bawa").focus();$("form").scrollIntoView({behavior:"smooth"})};
+    const h=el("button",hapus===d.tgl?"bad":null,hapus===d.tgl?"Yakin hapus?":"Hapus");
+    h.onclick=()=>{if(hapus!==d.tgl){hapus=d.tgl;render();return}hapus=null;buang(d.tgl)};
+    aksi.append(u,h);
+    box.append(row(new Date(d.tgl+"T00:00").toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short"}),"Insentif "+rp(ins)),
+      el("div","muted","Bawaan "+d.bawa+" · Sukses "+d.sukses+" · Bermasalah "+(d.bawa-d.sukses)),aksi);
+    list.append(box);
+  }
+}
+function hitung(){
+  const b=+$("bawa").value, s=+$("sukses").value;
+  $("masalah").value=Math.max(0,b-s);
+  $("sukses").setCustomValidity(s>b?"Sukses tidak boleh lebih dari total bawaan":"");
+  $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Upah "+rp(UPAH)+" · Insentif "+rp(insentif(s));
+}
+function isi(){const d=data[$("tgl").value];$("bawa").value=d?d.bawa:"";$("sukses").value=d?d.sukses:"";$("simpan").textContent=d?"Simpan perubahan":"Simpan";hitung()}
+function lokal(){try{localStorage.setItem("kurir",JSON.stringify(data))}catch(e){$("status").textContent="Penyimpanan diblokir. Data hilang jika halaman ditutup."}}
+const gagal=()=>$("status").textContent="Gagal menyimpan. Cek koneksi lalu coba lagi.";
+async function buang(t){
+  if(col){try{await col.doc(t).delete()}catch(e){gagal()}}else{delete data[t];lokal();render();isi()}
+}
+$("bawa").oninput=$("sukses").oninput=hitung;
+$("tgl").onchange=()=>{if($("tgl").value)$("bulan").value=$("tgl").value.slice(0,7);isi();render()};
+$("bulan").onchange=render;
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const t=$("tgl").value, v={bawa:+$("bawa").value,sukses:+$("sukses").value};
+  $("bulan").value=t.slice(0,7);
+  if(col){$("simpan").disabled=true;try{await col.doc(t).set(v);$("simpan").textContent="Tersimpan"}catch(err){gagal()}$("simpan").disabled=false}
+  else{data[t]=v;lokal();render();$("simpan").textContent="Tersimpan"}
+};
+function siap(msg){$("status").textContent=msg;$("simpan").disabled=false;isi();render()}
+function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}catch(e){}siap("Data tersimpan di perangkat ini saja.")}
+(async()=>{
+  render();
+  const db=await window.claude?.use("db"), user=await window.claude?.use("user");
+  const id=db&&user?await user.id():null;
+  if(!id){pakaiLokal();return}
+  col=db.collection("data/users/"+id);
+  let pertama=true;
+  col.onSnapshot(s=>{
+    data={};s.docs.forEach(d=>data[d.id]=d.data());
+    if(pertama){pertama=false;siap("Data pribadi, tersimpan di akun Anda.")}else{render()}
+  },()=>$("status").textContent="Data tidak bisa dimuat. Muat ulang halaman.");
+})();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
