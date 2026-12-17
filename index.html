@@ -57,6 +57,14 @@ button.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}butt
 .package-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.package-bar-group{display:grid;gap:6px;text-align:center}
 .package-bar-pair{display:flex;justify-content:center;gap:4px;height:140px;align-items:flex-end;border-bottom:1.5px solid var(--line)}.package-bar-col{display:grid;gap:3px;justify-items:center;flex:1}
 .package-bar{width:100%;max-width:18px;border-radius:5px 5px 0 0;background:#15966b}.package-bar.problem{background:#e5a34f}.package-bar-value,.package-bar-label{font-size:11px;color:var(--muted)}
+.daily-chart{display:flex;gap:3px;overflow-x:auto;position:relative;padding-bottom:4px}
+.daily-col{flex:1 0 26px;display:grid;grid-template-rows:150px auto;gap:4px;min-height:0;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);font-size:11px;font-weight:600}
+.daily-stack{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;border-bottom:1.5px solid var(--line)}
+.daily-stack i{display:block;width:16px;background:#15966b}.daily-stack i.problem{background:#e5a34f}.daily-stack i:first-of-type{border-radius:5px 5px 0 0}
+.daily-col[aria-pressed="true"]{background:var(--tint);color:var(--fg);font-weight:800}
+.daily-detail{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px}
+.chart-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chart-switch button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.chart-panel{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.chart-panel[hidden]{display:none}
 /* kalender */
 #page-kalender-page>section{padding:14px}
 .calendar-hero{display:grid;gap:10px}.calendar-month-row{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center}.month-arrow{font-size:22px;padding:0}.calendar-month-name{text-align:center;font-weight:800;font-size:17px}
@@ -147,9 +155,22 @@ button.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}butt
 </section>
 <section>
 <h2>Diagram statistik paket</h2>
+<div class="chart-switch" role="group" aria-label="Pilih diagram">
+<button type="button" data-chart="harian" aria-pressed="false" aria-controls="panel-harian">Harian</button>
+<button type="button" data-chart="mingguan" aria-pressed="false" aria-controls="panel-mingguan">Mingguan</button>
+</div>
+<div class="muted" id="chartHint">Ketuk Harian atau Mingguan untuk menampilkan diagram.</div>
+<div class="chart-panel" id="panel-harian" hidden>
+<div class="chart-legend"><span><i class="legend-success"></i>Sukses</span><span><i class="legend-problem"></i>Bermasalah</span></div>
+<div id="diagramHarian" class="daily-chart" role="group" aria-label="Diagram paket harian"></div>
+<div class="daily-detail" id="detailHarian" role="status"></div>
+<div class="muted">Angka di atas batang adalah total bawaan. Geser ke samping dan ketuk tanggal untuk rinciannya.</div>
+</div>
+<div class="chart-panel" id="panel-mingguan" hidden>
 <div class="chart-legend"><span><i class="legend-success"></i>Sukses</span><span><i class="legend-problem"></i>Bermasalah</span></div>
 <div id="diagram" class="chart-list" aria-label="Diagram paket mingguan"></div>
 <div class="muted">Perbandingan jumlah paket sukses dan bermasalah per minggu.</div>
+</div>
 </section>
 </div>
 <div class="page" id="page-kalender-page">
@@ -219,6 +240,7 @@ document.querySelectorAll(".nav-item").forEach(btn=>btn.addEventListener("click"
   const target=btn.dataset.page;
   document.querySelectorAll(".nav-item").forEach(b=>{const aktif=b===btn;b.classList.toggle("active",aktif);if(aktif)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+target));
+  if(target==="statistik")geserHarian();
   window.scrollTo({top:0,behavior:"smooth"});
 }));
 document.querySelector(".nav-item.active")?.setAttribute("aria-current","page");
@@ -271,6 +293,35 @@ function slip(node,judul,gaji,rincian,ins,ket){
   node.replaceChildren(el("h2",null,judul),visual);
 }
 function bukaCatat(t){document.querySelector('.nav-item[data-page="catat"]').click();$("tgl").value=t;$("bulan").value=t.slice(0,7);isi();render();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus({preventScroll:true})}
+document.querySelectorAll("[data-chart]").forEach(btn=>btn.addEventListener("click",()=>{
+  const buka=btn.getAttribute("aria-pressed")!=="true";
+  document.querySelectorAll("[data-chart]").forEach(b=>{const aktif=buka&&b===btn;b.setAttribute("aria-pressed",String(aktif));$("panel-"+b.dataset.chart).hidden=!aktif});
+  $("chartHint").hidden=buka;
+  geserHarian();
+}));
+let pilihHari="";
+function geserHarian(){const box=$("diagramHarian"),c=box.querySelector('[aria-pressed="true"]');if(c&&box.clientWidth)box.scrollLeft=c.offsetLeft-box.clientWidth/2+c.offsetWidth/2}
+function diagramHarian(bln,hari){
+  const box=$("diagramHarian"),detail=$("detailHarian"),posisi=box.scrollLeft;box.replaceChildren();
+  const [y,m]=bln.split("-").map(Number),jumlah=new Date(y,m,0).getDate(),puncak=Math.max(1,...hari.map(d=>d.bawa));
+  const baru=!pilihHari.startsWith(bln)||!hari.some(d=>d.tgl===pilihHari);
+  if(baru)pilihHari=hari.length?hari[hari.length-1].tgl:"";
+  const rinci=()=>{const d=hari.find(x=>x.tgl===pilihHari);detail.textContent=d?new Date(d.tgl+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long"})+": bawaan "+d.bawa+" · sukses "+d.sukses+" · bermasalah "+(d.bawa-d.sukses)+" · "+fmtPct(persentase(d.sukses,d.bawa))+"%":"Belum ada catatan di bulan ini."};
+  for(let t=1;t<=jumlah;t++){
+    const key=bln+"-"+pad(t),d=hari.find(x=>x.tgl===key),col=el("button","daily-col"),stack=el("span","daily-stack");
+    col.type="button";col.disabled=!d;col.setAttribute("aria-pressed",String(key===pilihHari));
+    col.setAttribute("aria-label","Tanggal "+t+(d?": bawaan "+d.bawa+", sukses "+d.sukses+", bermasalah "+(d.bawa-d.sukses):": belum dicatat"));
+    if(d){
+      stack.append(el("span",null,String(d.bawa)));
+      [["problem",d.bawa-d.sukses],["success",d.sukses]].forEach(([kelas,n])=>{if(n>0){const i=el("i",kelas);i.style.height=Math.max(3,n/puncak*125)+"px";stack.append(i)}});
+    }
+    col.append(stack,el("span",null,String(t)));
+    col.onclick=()=>{pilihHari=key;box.querySelectorAll(".daily-col").forEach(c=>c.setAttribute("aria-pressed",String(c===col)));rinci()};
+    box.append(col);
+  }
+  rinci();
+  if(baru)geserHarian();else box.scrollLeft=posisi;
+}
 function render(){
   const bln=$("bulan").value||today.slice(0,7), [y,m]=bln.split("-").map(Number);
   const hari=Object.keys(data).filter(k=>k.startsWith(bln)).sort().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0,upah:data[k].upah,tarif:data[k].tarif}));
@@ -300,6 +351,7 @@ function render(){
     donut.style.background=total?"conic-gradient(#15966b 0 "+bagian+"%,#e5a34f "+bagian+"% 100%)":"conic-gradient(var(--line) 0 100%)";
     const tengah=el("div","trend-donut-center");tengah.append(el("strong",null,total?(total>=1000000?(total/1000000).toFixed(1)+"jt":Math.round(total/1000)+"k"):"—"),el("span",null,"Total"));
     donut.append(tengah);card.append(donut,el("div","trend-month-label",v.label));tren.append(card);});
+  diagramHarian(bln,hari);
   const diagram=$("diagram");diagram.replaceChildren();
   const minggu=Array.from({length:5},(_,i)=>({nama:"Minggu "+(i+1),sukses:0,masalah:0}));
   hari.forEach(d=>{const idx=Math.min(4,Math.floor((Number(d.tgl.slice(8))-1)/7));minggu[idx].sukses+=d.sukses;minggu[idx].masalah+=Math.max(0,d.bawa-d.sukses)});
