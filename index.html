@@ -171,7 +171,8 @@ button.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}butt
 <div class="page" id="page-riwayat-page">
 <section>
 <h2>Riwayat</h2>
-<label>Cari tanggal<input type="search" id="cariRiwayat" placeholder="Cari tanggal, contoh 17/12/2026"></label>
+<label>Cari tanggal<input type="date" id="cariRiwayat"></label>
+<button type="button" id="semuaRiwayat" hidden>Tampilkan semua tanggal</button>
 <div class="row" style="flex-wrap:wrap"><button type="button" id="eksporCsv">Ekspor Excel/CSV</button><button type="button" id="eksporPdf" onclick="window.print()">Cetak / PDF</button></div>
 <div id="riwayat" style="display:grid;gap:8px"></div>
 </section>
@@ -269,6 +270,7 @@ function slip(node,judul,gaji,rincian,ins,ket){
   visual.append(main,detail,bonus);
   node.replaceChildren(el("h2",null,judul),visual);
 }
+function bukaCatat(t){document.querySelector('.nav-item[data-page="catat"]').click();$("tgl").value=t;$("bulan").value=t.slice(0,7);isi();render();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus({preventScroll:true})}
 function render(){
   const bln=$("bulan").value||today.slice(0,7), [y,m]=bln.split("-").map(Number);
   const hari=Object.keys(data).filter(k=>k.startsWith(bln)).sort().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0,upah:data[k].upah,tarif:data[k].tarif}));
@@ -324,7 +326,7 @@ function render(){
     if(d){
       tombol.append(el("span","cal-count","Bawa "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count cal-percent",Math.floor(pct+1e-9)+"%"));
     }else tombol.append(el("span","cal-count","—"));
-    tombol.onclick=()=>{$("tgl").value=key;isi();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus()};
+    tombol.onclick=()=>bukaCatat(key);
     kalender.append(tombol);
   }
   slip($("slip1"),"Cair 20 "+nm(y,m-1),half,
@@ -334,11 +336,16 @@ function render(){
     [row("Tgl 16–"+akhir+": "+ketHari(B),rp(gB)),row("Sisa setengah tgl 1–15",rp(half))],
     sum(B,d=>insOf(d)),"Tgl 16–"+akhir);
   const list=$("riwayat");list.replaceChildren();
-  if(!hari.length)list.append(el("div","muted","Belum ada catatan di bulan ini. Isi form di atas lalu tekan Simpan."));
-  for(const d of hari.filter(d=>{const q=($("cariRiwayat")?.value||"").toLowerCase().trim();return !q||d.tgl.includes(q)||d.tgl.split("-").reverse().join("/").includes(q)}).reverse()){
+  const q=$("cariRiwayat").value;
+  $("semuaRiwayat").hidden=!q;
+  const tampil=Object.keys(data).filter(k=>!q||k===q).sort().reverse().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0,upah:data[k].upah,tarif:data[k].tarif}));
+  if(!tampil.length)list.append(el("div","muted",q?"Tidak ada catatan di tanggal "+q.split("-").reverse().join("/")+".":"Belum ada catatan. Isi form di halaman Catat lalu tekan Simpan."));
+  let bulanJudul="";
+  for(const d of tampil){
+    if(d.tgl.slice(0,7)!==bulanJudul){bulanJudul=d.tgl.slice(0,7);list.append(el("h2",null,new Date(d.tgl+"T00:00").toLocaleDateString("id-ID",{month:"long",year:"numeric"})))}
     const box=el("div","day"), ins=insOf(d), pct=persentase(d.sukses,d.bawa);
     const aksi=el("div");aksi.style.cssText="display:flex;gap:8px";
-    const u=el("button",null,"Ubah");u.onclick=()=>{$("tgl").value=d.tgl;isi();$("bawa").focus();$("form").scrollIntoView({behavior:"smooth"})};
+    const u=el("button",null,"Ubah");u.onclick=()=>bukaCatat(d.tgl);
     const h=el("button",hapus===d.tgl?"bad":null,hapus===d.tgl?"Yakin hapus?":"Hapus");
     h.onclick=()=>{if(hapus!==d.tgl){hapus=d.tgl;render();return}hapus=null;buang(d.tgl)};
     aksi.append(u,h);
@@ -374,7 +381,9 @@ function geserBulan(delta){const [yy,mm]=($("bulan").value||today.slice(0,7)).sp
 $("bulanPrev").onclick=()=>geserBulan(-1);
 $("bulanNext").onclick=()=>geserBulan(1);
 $("bulanToday").onclick=()=>{$("bulan").value=today.slice(0,7);render()};
-$("cariRiwayat").oninput=render;
+$("cariRiwayat").oninput=$("cariRiwayat").onchange=render;
+$("cariRiwayat").onclick=e=>{try{e.target.showPicker()}catch(x){}};
+$("semuaRiwayat").onclick=()=>{$("cariRiwayat").value="";render()};
 $("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];
 $("simpanAturan").onclick=()=>{const vals=[$("aturUpah").value,$("aturIns70").value,$("aturIns80").value,$("aturIns90").value].map(Number);if(vals.some(v=>!Number.isFinite(v)||v<0)){alert("Nilai tarif tidak valid.");return}kunciSemua();lokal();if(col)for(const k in data)col.doc(k).set(data[k]).catch(gagal);UPAH=vals[0];TARIF={70:vals[1],80:vals[2],90:vals[3]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));render();alert("Pengaturan pendapatan disimpan.")};
 function cekPengingatBackup(){const last=Number(localStorage.getItem("kurir_backup_last")||0),days=last?Math.floor((Date.now()-last)/86400000):null;const el=$("backupReminder");if(!el)return;if(days===null)el.textContent="Belum ada backup yang tercatat. Disarankan unduh backup sekarang.";else if(days>=7)el.textContent="Backup terakhir "+days+" hari lalu. Saatnya membuat backup baru.";else el.textContent="Backup terakhir "+days+" hari lalu. Pengingat berikutnya setelah 7 hari."}
