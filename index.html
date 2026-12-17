@@ -1007,7 +1007,7 @@ html body main #page-kalender-page .cal-day.low{
   .calendar-metric{padding:10px 7px!important}
 }
 </style>
-</head><body><main>
+<style>.pay-visual .pay-main-top,.pay-visual .pay-main-top span:not(.pay-icon),.pay-visual .pay-main-label{color:var(--accent)!important;opacity:1!important}</style></head><body><main>
 <header class="hero"><div class="hero-mark">CK</div><div class="hero-copy"><div class="eyebrow">DASHBOARD KURIR</div><h1>Catatan Kurir</h1><p>Rekap kerja harianmu, lebih mudah dipantau.</p><div class="status-pill" id="status" role="status"><span class="status-dot"></span>Memuat data…</div></div></header>
 <nav class="app-nav" aria-label="Navigasi utama" role="navigation">
 <button class="nav-item active" type="button" data-page="catat" aria-label="Beranda"><span aria-hidden="true">✚</span><small>Catat</small></button>
@@ -1116,7 +1116,7 @@ html body main #page-kalender-page .cal-day.low{
 <label>Insentif mulai 90<input type="number" id="aturIns90" min="0" step="1000"></label>
 </div>
 <button class="main" type="button" id="simpanAturan">Simpan pengaturan</button>
-<div class="muted">Nilai awal mengikuti aturan saat ini. Perubahan hanya memengaruhi perhitungan berikutnya.</div>
+<div class="muted">Nilai awal mengikuti aturan saat ini. Perubahan hanya berlaku untuk catatan baru; catatan lama memakai tarif saat disimpan.</div>
 </section>
 <section>
 <h2>Backup dan pemulihan</h2>
@@ -1158,7 +1158,14 @@ document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.addEventListen
 try{const p=JSON.parse(localStorage.getItem("kurir_pengaturan")||"null");if(p&&Number.isFinite(p.upah)&&p.tarif){UPAH=Math.max(0,p.upah);TARIF={70:Math.max(0,+p.tarif[70]||0),80:Math.max(0,+p.tarif[80]||0),90:Math.max(0,+p.tarif[90]||0)}}}catch(e){}
 const rp=n=>"Rp"+n.toLocaleString("id-ID");
 const persentase=(s,b)=>b>0?Math.min(100,Math.max(0,s/b*100)):0;
-const insentif=(s,b)=>persentase(s,b)<95?0:(s>=90?TARIF[90]:s>=80?TARIF[80]:s>=70?TARIF[70]:0);
+const insentif=(s,b,t=TARIF)=>persentase(s,b)<95?0:(s>=90?t[90]:s>=80?t[80]:s>=70?t[70]:0);
+const tarifSah=d=>!!d&&Number.isFinite(d.upah)&&d.upah>=0&&!!d.tarif&&[70,80,90].every(k=>Number.isFinite(d.tarif[k])&&d.tarif[k]>=0);
+const kunci=(d,upah=UPAH,tarif=TARIF)=>tarifSah(d)?d:{...d,upah,tarif:{...tarif}};
+const kunciSemua=()=>{for(const k in data)data[k]=kunci(data[k])};
+const insOf=d=>insentif(Number(d.sukses)||0,Number(d.bawa)||0,d.tarif);
+const totalUpah=a=>a.reduce((t,d)=>t+d.upah,0);
+const ketHari=a=>{const u=[...new Set(a.map(d=>d.upah))];return a.length+" hari"+(u.length>1?"":" × "+rp(u.length?u[0]:UPAH))};
+const fmtPct=p=>(Math.floor(p*10+1e-9)/10).toFixed(1);
 const pad=n=>String(n).padStart(2,"0");
 const now=new Date(), today=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 $("tgl").value=today; $("bulan").value=today.slice(0,7);
@@ -1182,10 +1189,10 @@ function slip(node,judul,gaji,rincian,ins,ket){
 }
 function render(){
   const bln=$("bulan").value||today.slice(0,7), [y,m]=bln.split("-").map(Number);
-  const hari=Object.keys(data).filter(k=>k.startsWith(bln)).sort().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0}));
+  const hari=Object.keys(data).filter(k=>k.startsWith(bln)).sort().map(k=>({tgl:k,bawa:Number(data[k].bawa)||0,sukses:Number(data[k].sukses)||0,upah:data[k].upah,tarif:data[k].tarif}));
   const sum=(a,f)=>a.reduce((t,d)=>t+f(d),0);
   const A=hari.filter(d=>+d.tgl.slice(8)<=15), B=hari.filter(d=>+d.tgl.slice(8)>15);
-  const gA=A.length*UPAH, gB=B.length*UPAH, half=gA/2;
+  const gA=totalUpah(A), gB=totalUpah(B), half=gA/2;
   const nm=(yy,mm)=>new Date(yy,mm,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
   const akhir=new Date(y,m,0).getDate();
   $("tBawa").textContent=sum(hari,d=>d.bawa);
@@ -1194,17 +1201,17 @@ function render(){
   const td=data[today]||{bawa:0,sukses:0};
   $("homeBawa").textContent=td.bawa||0;$("homeSukses").textContent=td.sukses||0;$("homeMasalah").textContent=Math.max(0,(td.bawa||0)-(td.sukses||0));
   const pctHari=persentase(td.sukses||0,td.bawa||0);
-  $("homePersentase").textContent=td.bawa?pctHari.toFixed(1)+"%":"—";
+  $("homePersentase").textContent=td.bawa?fmtPct(pctHari)+"%":"—";
   $("homePersentase").style.color=td.bawa&&pctHari<95?"var(--bad)":"var(--accent)";
-  $("homePendapatan").textContent=rp(hari.length*UPAH+sum(hari,d=>insentif(d.sukses,d.bawa)));
+  $("homePendapatan").textContent=rp(totalUpah(hari)+sum(hari,d=>insOf(d)));
   $("homeHariMasuk").textContent=hari.length+" hari masuk bulan ini";
-  const totalGaji=hari.length*UPAH, totalInsentif=sum(hari,d=>insentif(d.sukses,d.bawa));
+  const totalGaji=totalUpah(hari), totalInsentif=sum(hari,d=>insOf(d));
   $("gajiBulanan").textContent=rp(totalGaji);
   $("insentifBulanan").textContent=rp(totalInsentif);
-  $("hariMasuk").textContent=hari.length+" hari masuk × "+rp(UPAH);
+  $("hariMasuk").textContent=ketHari(hari).replace(" hari"," hari masuk");
   const tren=$("trenPendapatan");tren.replaceChildren();
   const awal=new Date(y,m-1-5,1), bulanTren=Array.from({length:6},(_,i)=>new Date(awal.getFullYear(),awal.getMonth()+i,1));
-  const nilaiTren=bulanTren.map(dt=>{const key=dt.getFullYear()+"-"+pad(dt.getMonth()+1);const ds=Object.keys(data).filter(k=>k.startsWith(key)).map(k=>data[k]);return {label:dt.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),g:ds.length*UPAH,i:sum(ds,d=>insentif(d.sukses,d.bawa))}});
+  const nilaiTren=bulanTren.map(dt=>{const key=dt.getFullYear()+"-"+pad(dt.getMonth()+1);const ds=Object.keys(data).filter(k=>k.startsWith(key)).map(k=>data[k]);return {label:dt.toLocaleDateString("id-ID",{month:"short",year:"2-digit"}),g:totalUpah(ds),i:sum(ds,d=>insOf(d))}});
   nilaiTren.forEach(v=>{const total=v.g+v.i, bagian=total?Math.round(v.g/total*100):100,card=el("div","trend-month"),donut=el("div","trend-donut");
     donut.style.background=total?"conic-gradient(#15966b 0 "+bagian+"%,#e5a34f "+bagian+"% 100%)":"conic-gradient(var(--line) 0 100%)";
     const tengah=el("div","trend-donut-center");tengah.append(el("strong",null,total?(total>=1000000?(total/1000000).toFixed(1)+"jt":Math.round(total/1000)+"k"):"—"),el("span",null,"Total"));
@@ -1229,25 +1236,25 @@ function render(){
     const key=bln+"-"+pad(tgl), d=data[key], pct=d?persentase(d.sukses,d.bawa):0, tombol=el("button","cal-day "+(d?"recorded":"empty")+(d&&pct<95?" low":"")+(key===today?" today":"" ));
     tombol.type="button";
     const tanggalA11y=new Date(key+"T00:00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-    tombol.setAttribute("aria-label",d?tanggalA11y+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses+", persentase "+pct.toFixed(1)+" persen":tanggalA11y+", belum dicatat");
+    tombol.setAttribute("aria-label",d?tanggalA11y+", sudah dicatat, bawaan "+d.bawa+", sukses "+d.sukses+", persentase "+fmtPct(pct)+" persen":tanggalA11y+", belum dicatat");
     if(key===today)tombol.setAttribute("aria-current","date");
     tombol.append(el("span","num",String(tgl)));
     if(d){
-      tombol.append(el("span","cal-count","Bawa "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count cal-percent",pct.toFixed(0)+"%"));
+      tombol.append(el("span","cal-count","Bawa "+d.bawa),el("span","cal-count","Sukses "+d.sukses),el("span","cal-count cal-percent",Math.floor(pct+1e-9)+"%"));
     }else tombol.append(el("span","cal-count","—"));
     tombol.onclick=()=>{$("tgl").value=key;isi();$("form").scrollIntoView({behavior:"smooth",block:"start"});$("bawa").focus()};
     kalender.append(tombol);
   }
   slip($("slip1"),"Cair 20 "+nm(y,m-1),half,
-    [row("Tgl 1–15: "+A.length+" hari × "+rp(UPAH),rp(gA)),row("Dibayar setengah",rp(half))],
-    sum(A,d=>insentif(d.sukses,d.bawa)),"Tgl 1–15");
+    [row("Tgl 1–15: "+ketHari(A),rp(gA)),row("Dibayar setengah",rp(half))],
+    sum(A,d=>insOf(d)),"Tgl 1–15");
   slip($("slip2"),"Cair 5 "+nm(y,m),gB+half,
-    [row("Tgl 16–"+akhir+": "+B.length+" hari × "+rp(UPAH),rp(gB)),row("Sisa setengah tgl 1–15",rp(half))],
-    sum(B,d=>insentif(d.sukses,d.bawa)),"Tgl 16–"+akhir);
+    [row("Tgl 16–"+akhir+": "+ketHari(B),rp(gB)),row("Sisa setengah tgl 1–15",rp(half))],
+    sum(B,d=>insOf(d)),"Tgl 16–"+akhir);
   const list=$("riwayat");list.replaceChildren();
   if(!hari.length)list.append(el("div","muted","Belum ada catatan di bulan ini. Isi form di atas lalu tekan Simpan."));
   for(const d of hari.filter(d=>{const q=($("cariRiwayat")?.value||"").toLowerCase().trim();return !q||d.tgl.includes(q)||d.tgl.split("-").reverse().join("/").includes(q)}).reverse()){
-    const box=el("div","day"), ins=insentif(d.sukses,d.bawa), pct=persentase(d.sukses,d.bawa);
+    const box=el("div","day"), ins=insOf(d), pct=persentase(d.sukses,d.bawa);
     const aksi=el("div");aksi.style.cssText="display:flex;gap:8px";
     const u=el("button",null,"Ubah");u.onclick=()=>{$("tgl").value=d.tgl;isi();$("bawa").focus();$("form").scrollIntoView({behavior:"smooth"})};
     const h=el("button",hapus===d.tgl?"bad":null,hapus===d.tgl?"Yakin hapus?":"Hapus");
@@ -1255,7 +1262,7 @@ function render(){
     aksi.append(u,h);
     box.append(row(new Date(d.tgl+"T00:00").toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short"}),"Insentif "+rp(ins)),
       el("div","muted","Bawaan "+d.bawa+" · Sukses "+d.sukses+" · Bermasalah "+(d.bawa-d.sukses)),
-      el("div",pct<95?"muted":"success","Persentase pengiriman "+pct.toFixed(1)+"%"+(pct<95?" · Tidak memenuhi syarat insentif":" · Memenuhi syarat insentif")),aksi);
+      el("div",pct<95?"muted":"success","Persentase pengiriman "+fmtPct(pct)+"%"+(pct<95?" · Tidak memenuhi syarat insentif":" · Memenuhi syarat insentif")),aksi);
     list.append(box);
   }
 }
@@ -1263,19 +1270,19 @@ function hitung(){
   const b=+$("bawa").value, s=+$("sukses").value;
   $("masalah").value=Math.max(0,b-s);
   $("sukses").setCustomValidity(s>b?"Sukses tidak boleh lebih dari total bawaan":"");
-  const pct=persentase(s,b);
-  $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Persentase "+pct.toFixed(1)+"% · Upah "+rp(UPAH)+" · Insentif "+rp(insentif(s,b))+(pct<95?" (tidak memenuhi syarat 95%)":"");
+  const pct=persentase(s,b), r=kunci(data[$("tgl").value]||{});
+  $("pratinjau").textContent=$("sukses").value===""?"":s>b?"Sukses tidak boleh lebih dari total bawaan.":"Persentase "+fmtPct(pct)+"% · Upah "+rp(r.upah)+" · Insentif "+rp(insentif(s,b,r.tarif))+(pct<95?" (tidak memenuhi syarat 95%)":"");
 }
 function isi(){const d=data[$("tgl").value];$("bawa").value=d?d.bawa:"";$("sukses").value=d?d.sukses:"";$("simpan").textContent=d?"Simpan perubahan":"Simpan";hitung()}
 const REV_KEY="kurir_revisions_v1";
 function bacaRevisi(){try{const x=JSON.parse(localStorage.getItem(REV_KEY)||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
 function tampilkanRevisi(){const b=$("undoRevision");if(b)b.disabled=bacaRevisi().length===0}
-function catatRevisi(label,tanggal){const changes=tanggal.map(t=>({tanggal:t,sebelum:data[t]?{bawa:Number(data[t].bawa),sukses:Number(data[t].sukses)}:null}));const stack=bacaRevisi();stack.push({label,at:new Date().toISOString(),changes});try{localStorage.setItem(REV_KEY,JSON.stringify(stack.slice(-20)))}catch(e){$("backupStatus").textContent="Riwayat revisi tidak dapat disimpan di perangkat."}tampilkanRevisi()}
+function catatRevisi(label,tanggal){const changes=tanggal.map(t=>({tanggal:t,sebelum:data[t]?{...data[t]}:null}));const stack=bacaRevisi();stack.push({label,at:new Date().toISOString(),changes});try{localStorage.setItem(REV_KEY,JSON.stringify(stack.slice(-20)))}catch(e){$("backupStatus").textContent="Riwayat revisi tidak dapat disimpan di perangkat."}tampilkanRevisi()}
 function lokal(){try{localStorage.setItem("kurir",JSON.stringify(data))}catch(e){$("status").textContent="Penyimpanan diblokir. Data tidak dapat disimpan."}}
 const gagal=()=>$("status").textContent="Gagal menyimpan. Cek koneksi lalu coba lagi.";
 function validTanggal(t){if(!/^\d{4}-\d{2}-\d{2}$/.test(t))return false;const [y,m,d]=t.split("-").map(Number);const dt=new Date(y,m-1,d);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d}
 function validRecord(v){return !!v&&Number.isSafeInteger(v.bawa)&&Number.isSafeInteger(v.sukses)&&v.bawa>=0&&v.sukses>=0&&v.sukses<=v.bawa}
-async function undoRevisi(){const stack=bacaRevisi(),item=stack[stack.length-1];if(!item)return;if(!confirm("Batalkan: "+item.label+"?"))return;try{for(const c of item.changes){if(col){if(c.sebelum)await col.doc(c.tanggal).set(c.sebelum);else await col.doc(c.tanggal).delete()}if(c.sebelum)data[c.tanggal]=c.sebelum;else delete data[c.tanggal]}stack.pop();localStorage.setItem(REV_KEY,JSON.stringify(stack));lokal();render();isi();tampilkanRevisi();$("backupStatus").textContent="Perubahan terakhir berhasil dibatalkan."}catch(e){$("backupStatus").textContent="Pembatalan gagal: "+e.message}}
+async function undoRevisi(){const stack=bacaRevisi(),item=stack[stack.length-1];if(!item)return;if(!confirm("Batalkan: "+item.label+"?"))return;try{for(const c of item.changes){if(col){if(c.sebelum)await col.doc(c.tanggal).set(c.sebelum);else await col.doc(c.tanggal).delete()}if(c.sebelum)data[c.tanggal]=kunci(c.sebelum);else delete data[c.tanggal]}stack.pop();localStorage.setItem(REV_KEY,JSON.stringify(stack));lokal();render();isi();tampilkanRevisi();$("backupStatus").textContent="Perubahan terakhir berhasil dibatalkan."}catch(e){$("backupStatus").textContent="Pembatalan gagal: "+e.message}}
 $("undoRevision").onclick=undoRevisi;
 async function buang(t){if(!data[t])return;catatRevisi("Hapus catatan "+t,[t]);if(col){try{await col.doc(t).delete();delete data[t];render();isi()}catch(e){gagal()}}else{delete data[t];lokal();render();isi()}}
 $("bawa").oninput=$("sukses").oninput=hitung;
@@ -1287,7 +1294,7 @@ $("bulanNext").onclick=()=>geserBulan(1);
 $("bulanToday").onclick=()=>{$("bulan").value=today.slice(0,7);render()};
 $("cariRiwayat").oninput=render;
 $("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];
-$("simpanAturan").onclick=()=>{const vals=[$("aturUpah").value,$("aturIns70").value,$("aturIns80").value,$("aturIns90").value].map(Number);if(vals.some(v=>!Number.isFinite(v)||v<0)){alert("Nilai tarif tidak valid.");return}UPAH=vals[0];TARIF={70:vals[1],80:vals[2],90:vals[3]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));render();alert("Pengaturan pendapatan disimpan.")};
+$("simpanAturan").onclick=()=>{const vals=[$("aturUpah").value,$("aturIns70").value,$("aturIns80").value,$("aturIns90").value].map(Number);if(vals.some(v=>!Number.isFinite(v)||v<0)){alert("Nilai tarif tidak valid.");return}kunciSemua();lokal();if(col)for(const k in data)col.doc(k).set(data[k]).catch(gagal);UPAH=vals[0];TARIF={70:vals[1],80:vals[2],90:vals[3]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));render();alert("Pengaturan pendapatan disimpan.")};
 function cekPengingatBackup(){const last=Number(localStorage.getItem("kurir_backup_last")||0),days=last?Math.floor((Date.now()-last)/86400000):null;const el=$("backupReminder");if(!el)return;if(days===null)el.textContent="Belum ada backup yang tercatat. Disarankan unduh backup sekarang.";else if(days>=7)el.textContent="Backup terakhir "+days+" hari lalu. Saatnya membuat backup baru.";else el.textContent="Backup terakhir "+days+" hari lalu. Pengingat berikutnya setelah 7 hari."}
 $("backupJson").onclick=()=>{try{const blob=new Blob([JSON.stringify({app:"Catatan Kurir",version:1,exportedAt:new Date().toISOString(),data,settings:{upah:UPAH,tarif:TARIF}},null,2)],{type:"application/json"});const a=document.createElement("a"),url=URL.createObjectURL(blob);a.href=url;a.download="backup-catatan-kurir-"+today+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);localStorage.setItem("kurir_backup_last",String(Date.now()));$("backupStatus").textContent="Backup berhasil disiapkan untuk diunduh.";cekPengingatBackup()}catch(err){$("backupStatus").textContent="Gagal membuat backup: "+err.message}};
 $("pulihkanJson").onchange=async e=>{
@@ -1301,22 +1308,23 @@ $("pulihkanJson").onchange=async e=>{
   const st=obj.settings;if(!st||!Number.isFinite(st.upah)||st.upah<0||!st.tarif||![70,80,90].every(k=>Number.isFinite(st.tarif[k])&&st.tarif[k]>=0))throw Error("Pengaturan gaji dalam backup tidak lengkap atau tidak valid.");
   const bentrok=entries.filter(([k])=>Object.prototype.hasOwnProperty.call(data,k)).length;
   if(!confirm("Pulihkan "+entries.length+" catatan? "+bentrok+" tanggal yang sudah ada akan diganti. Perubahan ini bisa dibatalkan."))return;
+  for(const e of entries)e[1]=kunci(e[1],st.upah,st.tarif);
   catatRevisi("Pulihkan backup ("+entries.length+" catatan)",entries.map(([k])=>k));
   if(col){for(const [k,v] of entries)await col.doc(k).set(v)}
-  data={...data,...obj.data};if(!col)local();
+  data={...data,...Object.fromEntries(entries)};if(!col)local();
   UPAH=st.upah;TARIF={70:st.tarif[70],80:st.tarif[80],90:st.tarif[90]};localStorage.setItem("kurir_pengaturan",JSON.stringify({upah:UPAH,tarif:TARIF}));
   render();isi();$("backupStatus").textContent="Pemulihan selesai. Jika perlu, gunakan Batalkan perubahan terakhir.";
  }catch(err){$("backupStatus").textContent="Gagal memulihkan: "+err.message}
  finally{e.target.value="";tampilkanRevisi()}
 };
-$("eksporCsv").onclick=()=>{const rows=[["Tanggal","Total bawaan","Sukses","Bermasalah","Persentase sukses","Gaji","Insentif","Total pendapatan"],...Object.keys(data).sort().map(k=>{const d=data[k],g=UPAH,i=insentif(d.sukses,d.bawa);return [k,d.bawa,d.sukses,d.bawa-d.sukses,persentase(d.sukses,d.bawa).toFixed(1)+"%",g,i,g+i]})];const csv="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\\r\\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="riwayat-catatan-kurir.csv";a.click();URL.revokeObjectURL(url)};
+$("eksporCsv").onclick=()=>{const rows=[["Tanggal","Total bawaan","Sukses","Bermasalah","Persentase sukses","Gaji","Insentif","Total pendapatan"],...Object.keys(data).sort().map(k=>{const d=data[k],g=d.upah,i=insOf(d);return [k,d.bawa,d.sukses,d.bawa-d.sukses,fmtPct(persentase(d.sukses,d.bawa))+"%",g,i,g+i]})];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");const a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=url;a.download="riwayat-catatan-kurir.csv";a.click();URL.revokeObjectURL(url)};
 $("form").onsubmit=async e=>{
   e.preventDefault();
   const t=$("tgl").value, v={bawa:Number($("bawa").value),sukses:Number($("sukses").value)};
   if(!validTanggal(t)){alert("Tanggal tidak valid.");return}
   if(!validRecord(v)){alert("Jumlah bawaan dan sukses harus bilangan bulat ≥ 0, dan sukses tidak boleh melebihi bawaan.");return}
   $("bulan").value=t.slice(0,7);
-  const lama=data[t],berubah=lama&&(lama.bawa!==v.bawa||lama.sukses!==v.sukses);
+  const lama=data[t];Object.assign(v,{upah:kunci(lama||{}).upah,tarif:{...kunci(lama||{}).tarif}});const berubah=lama&&(lama.bawa!==v.bawa||lama.sukses!==v.sukses);
   if(berubah&&!confirm("Ganti catatan tanggal "+t+"? Catatan sebelumnya dapat dipulihkan melalui Batalkan perubahan terakhir."))return;
   catatRevisi(lama?"Ubah catatan "+t:"Tambah catatan "+t,[t]);
   $("simpan").disabled=true;
@@ -1324,7 +1332,7 @@ $("form").onsubmit=async e=>{
   catch(err){gagal();$("backupStatus").textContent="Perubahan gagal disimpan: "+err.message}
   finally{$("simpan").disabled=false}
 };
-function siap(msg){$("status").textContent=msg;$("simpan").disabled=false;$("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];isi();render();cekPengingatBackup();tampilkanRevisi()}
+function siap(msg){kunciSemua();if(!col)lokal();$("status").textContent=msg;$("simpan").disabled=false;$("aturUpah").value=UPAH;$("aturIns70").value=TARIF[70];$("aturIns80").value=TARIF[80];$("aturIns90").value=TARIF[90];isi();render();cekPengingatBackup();tampilkanRevisi()}
 function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}catch(e){data={}}siap("Data tersimpan di perangkat ini saja.")}
 (async()=>{
   render();
@@ -1335,7 +1343,7 @@ function pakaiLokal(){try{data=JSON.parse(localStorage.getItem("kurir"))||{}}cat
   let pertama=true;
   col.onSnapshot(s=>{
     data={};s.docs.forEach(d=>data[d.id]=d.data());
-    if(pertama){pertama=false;siap("Data pribadi, tersimpan di akun Anda.")}else{render()}
+    if(pertama){pertama=false;siap("Data pribadi, tersimpan di akun Anda.")}else{kunciSemua();render()}
   },()=>$("status").textContent="Data tidak bisa dimuat. Muat ulang halaman.");
 })();
 </script>
